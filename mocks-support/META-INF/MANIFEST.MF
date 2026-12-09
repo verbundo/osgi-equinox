@@ -1,0 +1,18 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-SymbolicName: local.mocks
+Bundle-Version: 1.0.0
+Bundle-Name: Mock support for route files (shared HTTP server, mock/jdbcMock/recorder beans)
+Bundle-Activator: local.mocks.Activator
+Require-Capability: osgi.ee;filter:="(&(osgi.ee=JavaSE)(version>=25))"
+Export-Package: local.mocks;version="1.0.0"
+Import-Package: org.apache.camel;version="[4.18,5)",
+ org.apache.camel.component.netty;version="[4.18,5)",
+ org.apache.camel.component.netty.http;version="[4.18,5)",
+ org.apache.camel.karaf.core;version="[4.18,5)",
+ org.apache.camel.spi;version="[4.18,5)",
+ org.apache.camel.support.service;version="[4.18,5)",
+ org.apache.camel.util.json;version="[4.18,5)",
+ org.osgi.framework;version="[1.8,2)",
+ org.osgi.service.cm;version="[1.5,2)",
+ org.slf4j;version="[1.7,3)"

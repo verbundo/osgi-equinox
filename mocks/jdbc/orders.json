@@ -1,0 +1,22 @@
+[
+  {
+    "description": "orders of customer 42",
+    "sql": "SELECT ORDER_ID, STATUS, AMOUNT FROM ORDERS WHERE CUSTOMER_ID = ?",
+    "params": [42],
+    "columns": [
+      {"name": "ORDER_ID", "type": "INTEGER"},
+      {"name": "STATUS",   "type": "VARCHAR"},
+      {"name": "AMOUNT",   "type": "DECIMAL"}
+    ],
+    "rows": [
+      [1001, "OPEN",   99.90],
+      [1002, "CLOSED", 15.00]
+    ]
+  },
+  {
+    "description": "any other customer: no rows",
+    "sql": "SELECT ORDER_ID, STATUS, AMOUNT FROM ORDERS WHERE CUSTOMER_ID = ?",
+    "columns": ["ORDER_ID", "STATUS", "AMOUNT"],
+    "rows": []
+  }
+]

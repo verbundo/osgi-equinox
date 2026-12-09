@@ -1,0 +1,74 @@
+# Mock samples
+
+Samples for mocking the backends of TIBCO BW processes with Camel YAML routes running in Equinox.
+
+| Sample | Backend mocked | Status |
+|---|---|---|
+| [rest.md](rest.md) | REST/JSON over HTTP | tested |
+| [http-soap.md](http-soap.md) | SOAP over HTTP | tested |
+| [jdbc.md](jdbc.md) | Database (through the mock JDBC driver): setup and reference | tested |
+| [jdbc-query.md](jdbc-query.md) | JDBC Query activity (SELECT) | tested |
+| [jdbc-update.md](jdbc-update.md) | JDBC Update activity (INSERT, UPDATE, DELETE, batch) | tested |
+| [jdbc-sql-direct.md](jdbc-sql-direct.md) | SQL Direct activity (SQL built at runtime) | tested |
+| [jms.md](jms.md) | JMS request/reply (TIBCO EMS, IBM MQ) | not tested yet |
+| [jms-soap.md](jms-soap.md) | SOAP over JMS | not tested yet |
+| [ibm-mq-publish.md](ibm-mq-publish.md) | Publishing a test message to IBM MQ for a BW listener, optionally waiting for its reply | tested (script); Equinox route not tested yet |
+| [ibm-mq-put.md](ibm-mq-put.md) | IBM MQ Put activity (local IBM MQ in `docker/ibm-mq`) | queue checks and failures tested; Equinox routes not tested yet |
+
+## How a mock works
+
+1. A route file (`*.camel.yaml`) is dropped into `routes/`. It is started at once, reloaded when
+   it changes and stopped when it is deleted. Each file runs in its own CamelContext.
+2. The route receives the request, records it, decides which **response file** to answer with,
+   and returns that file's content.
+3. Response files live under `mocks/`. Changes to them apply to the next request.
+
+## Building blocks available in every route
+
+| Name | Use in YAML | What it does |
+|---|---|---|
+| `#mockHttpServer` | `nettySharedHttpServer: "#mockHttpServer"` in a `netty-http` endpoint | One HTTP port (8181) shared by all route files. |
+| `mock` | `to: bean:mock?method=respond` | Answers with the response file chosen by the `MockDir` and `MockKey` headers. |
+| `jdbcMock` | `to: bean:jdbcMock?method=respond` | Answers the mock JDBC driver from `mocks/jdbc/*.json`. |
+| `recorder` | `to: bean:recorder?method=record` | Writes the request to `recordings/<route id>/`. Call it first. |
+
+Always give the method (`?method=respond`, `?method=record`). Without it, Camel may pick the wrong one.
+
+### Choosing the response file (`mock` bean)
+
+- `MockDir`: folder of response files, relative to `mocks/`.
+- `MockKey`: file to answer with, relative to `MockDir`, with or without extension.
+  `GET/api/customers/42` finds `GET/api/customers/42.json`.
+- No such file: the nearest `default.*` in the key's folder or a parent folder (up to `MockDir`).
+  No default either: HTTP 404 with a "No mock response" text.
+- Content-Type comes from the extension (`.json`, `.xml`, `.txt`, `.csv`, ...).
+
+### Response options (`<response file>.meta`)
+
+An optional properties file next to a response file, e.g. `42.json.meta`:
+
+```properties
+# HTTP status (HTTP only)
+status=404
+# instead of the type derived from the extension
+contentType=text/plain
+# extra response header (HTTP) or message property (JMS)
+header.X-Request-Id=mock-1
+# wait before answering, e.g. to test timeouts
+delayMs=2000
+# evaluate ${...} Camel Simple expressions in the file, e.g. ${header.id} or ${jsonpath($.name)}
+template=true
+```
+
+### Recordings
+
+Each request becomes one file in `recordings/<route id>/` (or the folder given in the `MockRecordDir`
+header): `# route/endpoint/time` lines, the headers as `Name: value`, an empty line, then the body.
+File names sort by time, e.g. `20261206-151648-019_000008.txt`. Tests can delete the folder before a
+run and inspect it afterwards.
+
+### Settings
+
+- `etc/local.mocks.cfg`: HTTP host and port, `mocks.dir`, `recordings.dir`.
+- `etc/camel.routes.<file name>.cfg`: values for `{{key}}` placeholders in one route file. Dashes in
+  the file name become underscores: `rest-mock.camel.yaml` reads `etc/camel.routes.rest_mock.cfg`.

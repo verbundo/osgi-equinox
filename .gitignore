@@ -1,0 +1,15 @@
+# Third-party bundles come from plugins.lock (java Bootstrap.java); local.* bundles are built from source
+plugins/
+
+# Runtime state
+equinox.out
+equinox.pid
+configuration/*
+!configuration/config.ini
+recordings/*
+!recordings/.gitkeep
+
+# Build output
+**/target/
+jdbc-mock-driver/dist/
+dist/

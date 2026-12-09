@@ -1,0 +1,10 @@
+<!-- Camel XML DSL route. Drop this file into routes/ to run it; delete it to stop it. -->
+<routes xmlns="http://camel.apache.org/schema/xml-io">
+    <route id="hello-xml">
+        <from uri="timer:hello-xml?period=5000"/>
+        <setBody>
+            <simple>Hello from an XML route dropped into routes/</simple>
+        </setBody>
+        <to uri="log:hello-xml"/>
+    </route>
+</routes>

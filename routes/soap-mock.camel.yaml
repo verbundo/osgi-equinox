@@ -1,0 +1,28 @@
+# SOAP mock: response chosen by SOAPAction (the part after the last /, # or :), or, if there is none,
+# by the name of the first element in the SOAP Body (the operation). Works for SOAP 1.1 and 1.2.
+#   POST http://localhost:8181/soap/customer  SOAPAction: "http://example.com/customer/getCustomer"
+#     -> mocks/soap/customer/getCustomer.xml
+- route:
+    id: soap-mock
+    from:
+      uri: netty-http:http://0.0.0.0:8181/soap/customer
+      parameters:
+        nettySharedHttpServer: "#mockHttpServer"
+      steps:
+        - to: bean:recorder?method=record
+        - setHeader:
+            name: MockDir
+            constant: soap/customer
+        - setHeader:
+            name: MockKey
+            simple: "${header.SOAPAction.replaceAll('\"', '').replaceAll('^.*[/#:]', '')}"
+        - choice:
+            when:
+              - simple: "${header.MockKey} == null || ${header.MockKey} == ''"
+                steps:
+                  - setHeader:
+                      name: MockKey
+                      xpath:
+                        expression: "local-name(/*[local-name()='Envelope']/*[local-name()='Body']/*[1])"
+                        resultType: java.lang.String
+        - to: bean:mock?method=respond

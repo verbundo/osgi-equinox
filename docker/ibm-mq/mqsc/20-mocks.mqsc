@@ -1,0 +1,14 @@
+* Queues used by the mock routes in Equinox (docs/samples/jms.md, jms-soap.md).
+* Applied at every container start; REPLACE keeps it repeatable.
+
+DEFINE QLOCAL('CUSTOMER.REQUEST')      REPLACE DEFPSIST(NO)
+DEFINE QLOCAL('CUSTOMER.REPLY')        REPLACE DEFPSIST(NO)
+DEFINE QLOCAL('CUSTOMER.SOAP.REQUEST') REPLACE DEFPSIST(NO)
+DEFINE QLOCAL('CUSTOMER.SOAP.REPLY')   REPLACE DEFPSIST(NO)
+
+* Let client applications (user "app", as the image's DEV.** queues) use them.
+SET AUTHREC PROFILE('CUSTOMER.**') OBJTYPE(QUEUE) PRINCIPAL('app') AUTHADD(BROWSE,GET,INQ,PUT,DSP)
+
+* Request/reply with temporary reply queues (JMSReplyTo created by the client).
+SET AUTHREC PROFILE('SYSTEM.DEFAULT.MODEL.QUEUE') OBJTYPE(QUEUE) PRINCIPAL('app') AUTHADD(DSP,GET)
+SET AUTHREC PROFILE('AMQ.**') OBJTYPE(QUEUE) PRINCIPAL('app') AUTHADD(BROWSE,GET,INQ,PUT,DSP)

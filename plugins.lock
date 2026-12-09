@@ -1,0 +1,124 @@
+# Third-party bundles in plugins/, installed by: java Bootstrap.java
+# Columns: file name in plugins/   Maven coordinates (group:artifact:version)   SHA-256 of the published jar   [wrap]
+# 'wrap' marks plain jars that Bootstrap turns into OSGi bundles (exports all packages, optional imports).
+# File names must stay <name>_<version>.jar: configuration/config.ini refers to bundles by <name>.
+
+camel-api_4.18.4.jar                                             org.apache.camel.karaf:camel-api:4.18.4                        1630c8f7f48b217fbdf39ebe24b93f68bf778066e711ce378920e343bf38e1b3
+camel-attachments_4.18.4.jar                                     org.apache.camel.karaf:camel-attachments:4.18.4                4b4024de0a58dda8711c008e53889b68c4eaeecb09d6471d829253a18fd3bb49
+camel-base-engine_4.18.4.jar                                     org.apache.camel.karaf:camel-base-engine:4.18.4                832f22550db8827e70afdce1471285163c196993cd4cb2f86eeeb0adfbd8e7b4
+camel-base_4.18.4.jar                                            org.apache.camel.karaf:camel-base:4.18.4                       41f31f5e2b8b1a2aafc0098e140103a8addbf982c1e3b0b600b55f7a90662cae
+camel-bean_4.18.4.jar                                            org.apache.camel.karaf:camel-bean:4.18.4                       53fdf9a2f0b69d0ac62a67ae0ca6555a498f9b50b36b9c754093d44b757c4ff8
+camel-browse_4.18.4.jar                                          org.apache.camel.karaf:camel-browse:4.18.4                     ec446d801f4279bd02a7980657bf9b6b02787bd2b454d032a950574156f3ebe9
+camel-cloud_4.18.4.jar                                           org.apache.camel.karaf:camel-cloud:4.18.4                      5e2020c6233c44c77b5958a14555b05dff592f52cd213c61f18a4fb9b9074e76
+camel-cluster_4.18.4.jar                                         org.apache.camel.karaf:camel-cluster:4.18.4                    b86529359c9ab53839c0a86211bace447eb6c45b819323689860344369d9fd2a
+camel-console_4.18.4.jar                                         org.apache.camel.karaf:camel-console:4.18.4                    d55fad861961d8410cfc258dc501b94c4900b621e9f350e2ce0870bc26e0f6f0
+camel-controlbus_4.18.4.jar                                      org.apache.camel.karaf:camel-controlbus:4.18.4                 badaec28dc7f5e50c0992144040de4ffef41e9d362fc3c6bc63bf237684c1ab0
+camel-core-catalog_4.18.4.jar                                    org.apache.camel.karaf:camel-core-catalog:4.18.4               ce95b8783a3fc07fff9dcbe689b8bca9d0a7c912f906d0f445bf119a3463c653
+camel-core-engine_4.18.4.jar                                     org.apache.camel.karaf:camel-core-engine:4.18.4                b5d72876f110b38a850c210cf1d1b88d764c713a59256ffac90e600bf5689d52
+camel-core-languages_4.18.4.jar                                  org.apache.camel.karaf:camel-core-languages:4.18.4             7a8bcb420bb92a662fb398b550aa24833b132d02cad3fdb7f127e4cfc5392cb4
+camel-core-model_4.18.4.jar                                      org.apache.camel.karaf:camel-core-model:4.18.4                 b458e7729c1b983939649fb2618bc4ab34914091c6170ea1c781be56bc92575b
+camel-core-osgi_4.18.4.jar                                       org.apache.camel.karaf:camel-core-osgi:4.18.4                  06a1b111b0ff4979e32398728118ecdbdeef8ea051e4525c802425b497312c3d
+camel-core-processor_4.18.4.jar                                  org.apache.camel.karaf:camel-core-processor:4.18.4             eb51acf73f65d06acfa7be7e2975516250e3dfa50935face98379a4b6f46ca9b
+camel-core-reifier_4.18.4.jar                                    org.apache.camel.karaf:camel-core-reifier:4.18.4               07e53091e0e43c57558a03baccbf5f0fef555945080b387a5b74d1eb5ab61bbc
+camel-dataformat_4.18.4.jar                                      org.apache.camel.karaf:camel-dataformat:4.18.4                 90470bdd83628323a86d3a98fb8f2749e2f9e584435afd557955bc9d44634e20
+camel-dataset_4.18.4.jar                                         org.apache.camel.karaf:camel-dataset:4.18.4                    03f9c31a79c93a6899005e71f5dc3d91ae02123d322aa79d011f0288e89c9989
+camel-direct_4.18.4.jar                                          org.apache.camel.karaf:camel-direct:4.18.4                     15a58a9cf10ec9edd30b62140d2db517254a5169a2f536c650e0c7adaa0efcda
+camel-directvm_4.18.4.jar                                        org.apache.camel.karaf:camel-directvm:4.18.4                   d2bce7f3afa08b6429759b3f5893cd923fb56659ea3dcaaebafc63e6f1043b13
+camel-dsl-support_4.18.4.jar                                     org.apache.camel.karaf:camel-dsl-support:4.18.4                0d0cc138af10e2c5fb68e243d7557b7ad4f403f9a6ee6178284bb33762e07850
+camel-file_4.18.4.jar                                            org.apache.camel.karaf:camel-file:4.18.4                       90df5e3eb72ae761975dfa2cbeebf33bcea046b0c83a5a226028275df3a6823e
+camel-health_4.18.4.jar                                          org.apache.camel.karaf:camel-health:4.18.4                     df05a736f538c250d379aae1b520174b0da43d06c209ad3c75dfec5271ca2677
+camel-http-base_4.18.4.jar                                       org.apache.camel.karaf:camel-http-base:4.18.4                  fd28eeea726535bb75417abada8ae89b8dd616b6b0a64eaa9d8e4346d9f8f8e8
+camel-jdbc_4.18.4.jar                                            org.apache.camel.karaf:camel-jdbc:4.18.4                       5ffc601724c6d7faa6f3437371579ef0fd5da0610c3c46062c13318fffb6c1e2
+camel-jms_4.18.4.jar                                             org.apache.camel.karaf:camel-jms:4.18.4                        7a03ce62e761ceffbd30d1ad75682efb012cda124fd599e4c8eda96b11712644
+camel-jsonpath_4.18.4.jar                                        org.apache.camel.karaf:camel-jsonpath:4.18.4                   b09f9aff1d3b57a98c3e98ffa41cee2680edc3543b03f1e2cd0bd017ada1be90
+camel-language_4.18.4.jar                                        org.apache.camel.karaf:camel-language:4.18.4                   5a6d64a89a1ad816825446d6f352b601f7b6c5cacb4a0d4ca9500105117a430d
+camel-log_4.18.4.jar                                             org.apache.camel.karaf:camel-log:4.18.4                        9844b61427a32e4044df8e0a4f8d04c765629da91019805f8b64280fea1dafbc
+camel-main_4.18.4.jar                                            org.apache.camel.karaf:camel-main:4.18.4                       7174afd78ad68ca9a2c45422deba2f2a59430d7c4904152d31eaa5bcf389269d
+camel-management-api_4.18.4.jar                                  org.apache.camel.karaf:camel-management-api:4.18.4             91964f120c6b17ad39e8fecd62b3ed28e60566515ac3399512910d83e1cfa87b
+camel-management_4.18.4.jar                                      org.apache.camel.karaf:camel-management:4.18.4                 842c45398541308d7c54c86fb21dc586009c6a48aa1712b72f3a47d64c5121c8
+camel-mock_4.18.4.jar                                            org.apache.camel.karaf:camel-mock:4.18.4                       460acab573732929e2f976d6b596dd5227bd1ae3e012f4cc4c06630cebe423f8
+camel-netty-http_4.18.4.jar                                      org.apache.camel.karaf:camel-netty-http:4.18.4                 0f9ebf10e65bd4d78e351c46a9308ddd0f0adcd0d4e33a47db9cc2eb7ba9abb3
+camel-netty_4.18.4.jar                                           org.apache.camel.karaf:camel-netty:4.18.4                      4c25d7c8253256a4b17752fc0da5ef3b2c0af3764e7a291dbcdf804b94762684
+camel-ref_4.18.4.jar                                             org.apache.camel.karaf:camel-ref:4.18.4                        c9e29f1282585b8c872aab69f20061a95810512fac1c2456fcfb5354da5784db
+camel-rest_4.18.4.jar                                            org.apache.camel.karaf:camel-rest:4.18.4                       4d855cfecedd2f178435c9d18ade695c388d7bfc8cebedcf6490af23c5ab4fbf
+camel-saga_4.18.4.jar                                            org.apache.camel.karaf:camel-saga:4.18.4                       eabab404261387bf072e8ece94885b2d64a110f45239cb681ec33d7c7762e5fd
+camel-scheduler_4.18.4.jar                                       org.apache.camel.karaf:camel-scheduler:4.18.4                  8b75247a4d2a790f587778b182b119e87e747062fb55f4bdf927a064b9f4ae2c
+camel-seda_4.18.4.jar                                            org.apache.camel.karaf:camel-seda:4.18.4                       2fa2a94a39cb344433da5fa9675c09651e65f6d6b221192737740d9647ebd381
+camel-stub_4.18.4.jar                                            org.apache.camel.karaf:camel-stub:4.18.4                       da0223a74c3a077bfdfdcaae4c406f060b3c3c409b5c470b30831b043971a775
+camel-support_4.18.4.jar                                         org.apache.camel.karaf:camel-support:4.18.4                    cb6b708c776da9f6e8e184dd1b489778d25ca4e927483dc7eb4ae3605b0466cf
+camel-timer_4.18.4.jar                                           org.apache.camel.karaf:camel-timer:4.18.4                      77a4b4f8d658ba5d4d8c3ae1a106c7f6d41ff0df5c1fb3edbf30a9b0380a2090
+camel-tooling-model_4.18.4.jar                                   org.apache.camel.karaf:camel-tooling-model:4.18.4              fd803fd4d1ad2b3f8290517945cda1373b35a927b2c6cb51ef13bb477d00b173
+camel-util-json_4.18.4.jar                                       org.apache.camel.karaf:camel-util-json:4.18.4                  55c99d94ca604148959746bb35e75dd274f2d3032570df8c69cb21565c802196
+camel-util_4.18.4.jar                                            org.apache.camel.karaf:camel-util:4.18.4                       7c3309e82407e9139ac507275f5bb7c6280d9e5ae6f59adbe98c37b332b8a2e9
+camel-validator_4.18.4.jar                                       org.apache.camel.karaf:camel-validator:4.18.4                  01c5c223f6b0f6c1a756cf5ddcfb31becd721334dbe74ade8beb9a2088f88cb0
+camel-xml-io-dsl_4.18.4.jar                                      org.apache.camel.karaf:camel-xml-io-dsl:4.18.4                 f2ff686878f3e70c1d8e637f58c8a0b53bc0ddfb5cee0e82c9775aa1e823aae4
+camel-xml-io-util_4.18.4.jar                                     org.apache.camel.karaf:camel-xml-io-util:4.18.4                8d23f2a7bde5d63e51b74fb3244928edc57dfbd06aa3dba540df5cfeeef17569
+camel-xml-io_4.18.4.jar                                          org.apache.camel.karaf:camel-xml-io:4.18.4                     52b2f5da9a392d0fb46055ac9c4dddaf28777f47e5484e2e9f4aeea23b6d7590
+camel-xml-jaxb_4.18.4.jar                                        org.apache.camel.karaf:camel-xml-jaxb:4.18.4                   98d981788b2bca21b0cf4b64886a88b7c19c6fd4ef20cd87243d40744d3720ab
+camel-xml-jaxp_4.18.4.jar                                        org.apache.camel.karaf:camel-xml-jaxp:4.18.4                   01e1fb07f743634e9af44d7a75dfd270bfa79f1bd24e6c8e16ac2f333b120666
+camel-xpath_4.18.4.jar                                           org.apache.camel.karaf:camel-xpath:4.18.4                      7cc9bc6e93fcae113e022d5f5e384abfad184c67f8589d63941b6873dd1b23fc
+camel-xslt_4.18.4.jar                                            org.apache.camel.karaf:camel-xslt:4.18.4                       d09830a2eaf854908176edb8c4a963fb9fb8cc346cf08821b204929ca0d572a0
+camel-yaml-dsl_4.18.4.jar                                        org.apache.camel.karaf:camel-yaml-dsl:4.18.4                   81b738e0510564a1b9dfb25611b303145b27f0468338edb74bf99c51c6a7bf22
+com.fasterxml.jackson.core.jackson-annotations_2.21.0.jar        com.fasterxml.jackson.core:jackson-annotations:2.21            53ca085f4a150f703f49e1aabd935bd03b43e1ea3d55d135438292af22cef56b
+com.fasterxml.jackson.core.jackson-core_2.21.4.jar               com.fasterxml.jackson.core:jackson-core:2.21.4                 4b40a06396f239f8de2da57419adde6e94e5edc18a2171d471ea05eeed4e5c2d
+com.fasterxml.jackson.core.jackson-databind_2.21.4.jar           com.fasterxml.jackson.core:jackson-databind:2.21.4             3888e9e69ab66fbacaacc9aea0e9ffbf15368288e4aca468b024dba11c09fbf9
+io.netty.buffer_4.2.12.Final.jar                                 io.netty:netty-buffer:4.2.12.Final                             20dffa0e42c7b90b8c114d00c73bdf8f8ff5b363e3180b449359b2609e339561
+io.netty.codec-base_4.2.12.Final.jar                             io.netty:netty-codec-base:4.2.12.Final                         ea267e1006386fa24c40089e97740904095bbadd9e5014d2e953907816df9e25
+io.netty.codec-compression_4.2.12.Final.jar                      io.netty:netty-codec-compression:4.2.12.Final                  ba123232dd562710744b98b9917083db63279190862f83f3c0c72a24f714ae15
+io.netty.codec-http_4.2.12.Final.jar                             io.netty:netty-codec-http:4.2.12.Final                         2e9a74893b73fa9baebec1d880c274b75a62db2d56a3aa4ba783f38fd2355805
+io.netty.codec_4.2.12.Final.jar                                  io.netty:netty-codec:4.2.12.Final                              fd134579a021e6e10c0003fa0a64ff56b43f79885a30e0909be87579d32e4610
+io.netty.common_4.2.12.Final.jar                                 io.netty:netty-common:4.2.12.Final                             9b03e4d08ef4c3e4e97065186fd3e1485301532ef4303f9fc29049dd13475b8d
+io.netty.handler_4.2.12.Final.jar                                io.netty:netty-handler:4.2.12.Final                            78fa734626bc67cef39191d1284325d95400e1efcb1b3fe75b59af3fab6992d9
+io.netty.resolver_4.2.12.Final.jar                               io.netty:netty-resolver:4.2.12.Final                           533be5715f97b5a3409844c095b8dd4ab7e2988fd1920cd82545873dddc812ca
+io.netty.transport-classes-epoll_4.2.12.Final.jar                io.netty:netty-transport-classes-epoll:4.2.12.Final            f4580cd2164d11f3c358fe7b485d75a99c2541b76cd122e8fb0e849d0a1220d5
+io.netty.transport-native-unix-common_4.2.12.Final.jar           io.netty:netty-transport-native-unix-common:4.2.12.Final       18ab01d6ba0f44bb2a4393020a30f3a1f53998ea0c6e29d5076b6b652d4c9023
+io.netty.transport_4.2.12.Final.jar                              io.netty:netty-transport:4.2.12.Final                          5add99236edf95d005d429bc0cb9748678749b5b01fd69557aa7f63b6232fea8
+jakarta.activation-api_2.1.4.jar                                 jakarta.activation:jakarta.activation-api:2.1.4                c9db52100ce6c8aac95cc39075f95720d2e561b11f8051b81c121ad4effd7004
+jakarta.jms-api_3.1.0.jar                                        jakarta.jms:jakarta.jms-api:3.1.0                              6605e08075ab389c359451c7854808cf4b1575e1ea6317e534e9d4df088096df
+jakarta.xml.bind-api_4.0.5.jar                                   jakarta.xml.bind:jakarta.xml.bind-api:4.0.5                    5e489b6c874c4119e003ff1403db523ee3a8959ec499f3de29e77245efccf216
+json-path_2.10.0.jar                                             com.jayway.jsonpath:json-path:2.10.0                           890daa95dd3892d34d9fabc27cd5153656e6f369358625c88f4dc7b79cbd6c5a
+micrometer-commons_1.15.12.jar                                   io.micrometer:micrometer-commons:1.15.12                       4b779cf7acb0534bb1f8e964f25200037ecb3944368f859a630fa637d6d5d7c0
+micrometer-observation_1.15.12.jar                               io.micrometer:micrometer-observation:1.15.12                   54483e68ed44af1bb0c36d1df2235d36f233e459d52f5a3be3e69813827a6300
+net.minidev.accessors-smart_2.6.0.jar                            net.minidev:accessors-smart:2.6.0                              222c9f547bb20a99fc486403a398352d1306fb671b38abd7ecab6401df170e61
+net.minidev.json-smart_2.6.0.jar                                 net.minidev:json-smart:2.6.0                                   1ae4b561458afb540be8ec5c6dbb4f2e715a319a7ae64854998aaf924770d61b
+org.apache.aries.spifly.dynamic.bundle_1.3.8.jar                 org.apache.aries.spifly:org.apache.aries.spifly.dynamic.bundle:1.3.8 56ea288d632c2ac7046254034df9b3348d9f644f8093b299d76e1ff402d1157c
+org.apache.commons.commons-codec_1.21.0.jar                      commons-codec:commons-codec:1.21.0                             4da851cb6abfb98bfe9eb77c5e5fc47f5414fa28b94e21b7fd9a646705dc167f
+org.apache.commons.commons-pool2_2.13.1.jar                      org.apache.commons:commons-pool2:2.13.1                        f77a5060d6936a9144023584232f9de3f2248f1abfe156e9d31795f18770674f
+org.apache.felix.configadmin_1.10.0.jar                          org.apache.felix:org.apache.felix.configadmin:1.10.0           2efe5ce9d950668ff13009240e2748653d6ed24467dee15c31cc86162beaf0a8
+org.apache.felix.fileinstall_3.7.4.jar                           org.apache.felix:org.apache.felix.fileinstall:3.7.4            32c8d6ab6deddde0b6bde08e91ee78117e66518ce6f76facbea530dff658a733
+org.apache.felix.gogo.command_1.1.2.jar                          org.apache.felix:org.apache.felix.gogo.command:1.1.2           cc9cb7205ff0be5149bc3b5355ce0e5ba4ab182b5bb8a1e96b91252f31a3d324
+org.apache.felix.gogo.runtime_1.2.0.jar                          org.apache.felix:org.apache.felix.gogo.runtime:1.2.0           aa27ccfd9e20589ebda072bca953c343a8c41cdc3c8db06a7326a6404a7ed11b
+org.apache.felix.gogo.shell_1.1.4.jar                            org.apache.felix:org.apache.felix.gogo.shell:1.1.4             68ea9d25cc8184cd39c34ebcf84e62c57377ae24b0923b75c2b12216492b53a1
+org.apache.felix.scr_2.2.18.jar                                  org.apache.felix:org.apache.felix.scr:2.2.18                   c5bd887c8fd5ec4cd563249e7552bb1a1a1ca57e05a1f1ef8425a7b7b7bd2fbe
+org.apache.sshd.osgi_2.17.1.jar                                  org.apache.sshd:sshd-osgi:2.17.1                               77c7c19d86dd59c63cedc9fea79708df264ea779c30076ce5dcfc51dc941a78b
+org.eclipse.core.contenttype_3.9.1000.v20261023-0640.jar         org.eclipse.platform:org.eclipse.core.contenttype:3.9.1000     ba0aa7b8c8f75dec9edc9b415c649753c56cca789d5cd093520f48c4c5d9809c
+org.eclipse.core.jobs_3.15.900.v20260604-0622.jar                org.eclipse.platform:org.eclipse.core.jobs:3.15.900            941b3c5feeba4ec0a949a8a94ff10283b2505813fa736c9e6345f146ae1b7e8a
+org.eclipse.core.runtime_3.35.100.v20261023-0640.jar             org.eclipse.platform:org.eclipse.core.runtime:3.35.100         936fdab4324693ba60fd23b39a3fab865b76aa9e621ee9be0704b83cc17f46c2
+org.eclipse.equinox.app_1.7.600.v20251211-1038.jar               org.eclipse.platform:org.eclipse.equinox.app:1.7.600           fd353398835107608f554779a6e91891725efb94e0f57559d0ab3cea4b6156c7
+org.eclipse.equinox.common_3.21.100.v20260829-1451.jar           org.eclipse.platform:org.eclipse.equinox.common:3.21.100       28749ec64dac9d0e20e00becc3d5f9daccb5637455c9c546ab07be324011ef84
+org.eclipse.equinox.console.ssh_1.3.500.jar                      org.eclipse.platform:org.eclipse.equinox.console.ssh:1.3.500   f038ded5222196d8a561333270098d6a9779b7d6ea0f6549d8970d3f311cd3f4
+org.eclipse.equinox.console_1.4.1100.jar                         org.eclipse.platform:org.eclipse.equinox.console:1.4.1100      b6956463640293055c5a172b7794fe41f9a17f72e0e147785761e6ef5c4e93a0
+org.eclipse.equinox.launcher_1.8.0.v20260804-1928.jar            org.eclipse.platform:org.eclipse.equinox.launcher:1.8.0        9b3b1da60813ac5fa09dd5c198f1884be7076d0a5daec54faa3f351a787e34b7
+org.eclipse.equinox.preferences_3.12.100.v20251111-0704.jar      org.eclipse.platform:org.eclipse.equinox.preferences:3.12.100  fd04e81a28ab32b6bb073286eb293c44b760176fcf1e35ef15614d62df820f86
+org.eclipse.equinox.registry_3.12.700.v20261023-0641.jar         org.eclipse.platform:org.eclipse.equinox.registry:3.12.700     8084c5518d7f95e55254c0145e6da8aa4071060bbaeabe56843dbf01615dbc70
+org.eclipse.osgi_3.25.0.v20261008-2211.jar                       org.eclipse.platform:org.eclipse.osgi:3.25.0                   fe66fd0b071bebc7e1a122be571ed8ecde373d2966fa6b1e161a899b3c7a054d
+org.objectweb.asm.commons_9.11.1.jar                             org.ow2.asm:asm-commons:9.11.1                                 6a5095ec53726156a78b2cd2efd45bc4e877754eca7c234f61224a53d6bfa661
+org.objectweb.asm.tree.analysis_9.11.1.jar                       org.ow2.asm:asm-analysis:9.11.1                                3a91769287d0a186333d6e384e5d4eec37e4b8f705dcf920ff4aea4cc452fac2
+org.objectweb.asm.tree_9.11.1.jar                                org.ow2.asm:asm-tree:9.11.1                                    2b15c3c1b288a9fad3bb2cd6d988ba9521554914ed1f2a2029141fa3f483154a
+org.objectweb.asm.util_9.11.1.jar                                org.ow2.asm:asm-util:9.11.1                                    23fdffacdfc38f447cbd8b80e058f462451fa5d4709e437067d530fa6513579d
+org.objectweb.asm_9.11.1.jar                                     org.ow2.asm:asm:9.11.1                                         ae4e6e10d59d0a1500317764b21881ad883f8550e33c66e6142f7032c6fb566c
+org.osgi.service.component_1.5.1.202212101352.jar                org.osgi:org.osgi.service.component:1.5.1                      0653852deab5c6f6e9c84e3aa8f72e72b9ce7dfaf7a6431f3d80f6f9d7a433ad
+org.osgi.service.prefs_1.1.2.202109301733.jar                    org.osgi:org.osgi.service.prefs:1.1.2                          43c7c870710e363405d422da653cce0d798a4537f76e4930f79bceadd3a55345
+org.osgi.util.function_1.2.0.jar                                 org.osgi:org.osgi.util.function:1.2.0                          208819c7c71690c15a6bb8b187474e7f9d0147946b680182a62b9f222ae014ec
+org.osgi.util.promise_1.3.0.202212101352.jar                     org.osgi:org.osgi.util.promise:1.3.0                           7053c57e7d7d88fec6b90979a3af125e1d2bb847268a328a2f1ed65ad0a4c185
+org.snakeyaml.engine_3.0.1.jar                                   org.snakeyaml:snakeyaml-engine:3.0.1                           0b638c8806112215e02e58e95cbd9e9a69d4bd540991f47553d053919994cc94
+org.springframework.aop_6.2.19.jar                               org.springframework:spring-aop:6.2.19                          a11b93539d80b02caf76171db2da96df39abebbfef49a2fadd6dda0779f2e20b wrap
+org.springframework.beans_6.2.19.jar                             org.springframework:spring-beans:6.2.19                        846dc8f30a639a36eb551ee99a30469be4d11bd285ca9daf164d98321571b404 wrap
+org.springframework.context_6.2.19.jar                           org.springframework:spring-context:6.2.19                      ead4b645f94a7f665f00093eaafde634e97b34524294de653b51e43e0b3fc4a4 wrap
+org.springframework.core_6.2.19.jar                              org.springframework:spring-core:6.2.19                         52146689e71a911c92bac26677d73c692512a739893a57710cc233591756bff6 wrap
+org.springframework.expression_6.2.19.jar                        org.springframework:spring-expression:6.2.19                   d710a44417d890353895b341a722d7d08199e2b7da52f0a11c0e92571e1d6e19 wrap
+org.springframework.jcl_6.2.19.jar                               org.springframework:spring-jcl:6.2.19                          9994478bcea1423b8892d4eb0db942c94da0090167c3c684050c1eaef04491d0 wrap
+org.springframework.jms_6.2.19.jar                               org.springframework:spring-jms:6.2.19                          a8f6878b934fbf2700e79a2e9a6286e91a6b23c77ac5fc7f58918c41778112b1 wrap
+org.springframework.tx_6.2.19.jar                                org.springframework:spring-tx:6.2.19                           34a1b6f5d87ef4cca6849e1bc70a0f965eec6476737b3cae73ff2561a266ef73 wrap
+slf4j.api_2.0.17.jar                                             org.slf4j:slf4j-api:2.0.17                                     7b751d952061954d5abfed7181c1f645d336091b679891591d63329c622eb832
+slf4j.simple_2.0.17.jar                                          org.slf4j:slf4j-simple:2.0.17                                  ddfea59ac074c6d3e24ac2c38622d2d963895e17f70b38ed4bdae4d780be6964

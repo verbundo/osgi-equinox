@@ -1,0 +1,20 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-SymbolicName: local.routes.deployer
+Bundle-Version: 1.0.0
+Bundle-Name: Routes folder deployer (Camel XML/YAML routes, jar wrapping)
+Bundle-Activator: local.routes.deployer.Activator
+Require-Capability: osgi.ee;filter:="(&(osgi.ee=JavaSE)(version>=25))"
+Import-Package: org.apache.camel;version="[4.18,5)",
+ org.apache.camel.dsl.support;version="[4.18,5)",
+ org.apache.camel.dsl.xml.io;version="[4.18,5)",
+ org.apache.camel.dsl.yaml;version="[4.18,5)",
+ org.apache.camel.karaf.core;version="[4.18,5)",
+ org.apache.camel.spi;version="[4.18,5)",
+ org.apache.camel.support;version="[4.18,5)",
+ org.apache.camel.support.service;version="[4.18,5)",
+ org.apache.felix.fileinstall;version="[3.5,4)",
+ org.osgi.framework;version="[1.8,2)",
+ org.osgi.service.cm;version="[1.5,2)",
+ org.osgi.util.tracker;version="[1.5,2)",
+ org.slf4j;version="[1.7,3)"

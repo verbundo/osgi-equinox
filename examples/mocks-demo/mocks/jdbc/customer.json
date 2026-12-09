@@ -1,0 +1,42 @@
+[
+  {
+    "description": "customer 42",
+    "sql": "SELECT ID, NAME, BALANCE, CREATED FROM CUSTOMER WHERE ID = ?",
+    "params": [42],
+    "columns": [
+      {"name": "ID", "type": "INTEGER"},
+      {"name": "NAME", "type": "VARCHAR"},
+      {"name": "BALANCE", "type": "DECIMAL"},
+      {"name": "CREATED", "type": "TIMESTAMP"}
+    ],
+    "rows": [[42, "John Smith", 1234.56, "2024-05-01 10:15:00"]]
+  },
+  {
+    "description": "any other customer: no rows",
+    "sql": "SELECT ID, NAME, BALANCE, CREATED FROM CUSTOMER WHERE ID = ?",
+    "columns": ["ID", "NAME", "BALANCE", "CREATED"],
+    "rows": []
+  },
+  {
+    "description": "all customers, from a CSV file",
+    "sqlRegex": "SELECT \\* FROM CUSTOMER( ORDER BY .*)?",
+    "csv": "customers.csv"
+  },
+  {
+    "sql": "UPDATE CUSTOMER SET STATUS = ? WHERE ID = ?",
+    "updateCount": 1
+  },
+  {
+    "sql": "INSERT INTO CUSTOMER (ID, NAME) VALUES (?, ?)",
+    "params": [1, "*"],
+    "error": {"message": "ORA-00001: unique constraint (CUSTOMER_PK) violated", "sqlState": "23000", "errorCode": 1}
+  },
+  {
+    "sql": "INSERT INTO CUSTOMER (ID, NAME) VALUES (?, ?)",
+    "updateCount": 1
+  },
+  {
+    "sql": "{call GET_CUSTOMER_STATUS(?, ?)}",
+    "outParams": {"2": "ACTIVE"}
+  }
+]

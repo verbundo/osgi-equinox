@@ -1,0 +1,11 @@
+# Camel YAML DSL route. Drop this file into routes/ to run it; delete it to stop it.
+- route:
+    id: hello-yaml
+    from:
+      uri: timer:hello-yaml
+      parameters:
+        period: 5000
+      steps:
+        - setBody:
+            simple: Hello from a YAML route dropped into routes/
+        - to: log:hello-yaml

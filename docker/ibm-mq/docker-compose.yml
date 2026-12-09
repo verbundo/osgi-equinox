@@ -1,0 +1,56 @@
+# IBM MQ for local BW tests (developer edition, free for development use).
+#
+# The passwords are not in git. After cloning, create them once (any password; the docs use passw0rd):
+#   printf passw0rd > secrets/app-password; printf passw0rd > secrets/admin-password
+#
+#   docker compose up -d         start (first start creates queue manager QM1)
+#   docker compose logs -f mq     follow the log
+#   docker compose down           stop (messages and objects are kept in the volume)
+#   docker compose down -v        stop and delete everything
+#
+# Clients (BW, Camel routes in Equinox):
+#   host localhost, port 1414, queue manager QM1, channel DEV.APP.SVRCONN,
+#   user "app", password in secrets/app-password
+# Web console: https://localhost:9443/ibmmq/console  user "admin", password in secrets/admin-password
+#
+# Queues: DEV.QUEUE.1..3 (image defaults) plus those in mqsc/*.mqsc, applied at every start.
+# After editing mqsc/20-mocks.mqsc run: docker compose up -d --force-recreate
+#   ("restart" fails on Docker Desktop when the file was replaced by the editor; data is kept)
+
+name: ibm-mq
+
+services:
+  mq:
+    # Pin a version for repeatable tests, e.g. icr.io/ibm-messaging/mq:9.4.4.0-r1
+    image: icr.io/ibm-messaging/mq:latest
+    container_name: ibm-mq
+    environment:
+      LICENSE: accept
+      MQ_QMGR_NAME: QM1
+      MQ_DEV: "true"                 # developer objects: DEV.* queues, DEV.APP.SVRCONN, users app/admin
+      MQ_ENABLE_METRICS: "false"
+    ports:
+      - "127.0.0.1:1414:1414"        # client connections
+      - "127.0.0.1:9443:9443"        # web console and REST API
+    volumes:
+      - mqdata:/mnt/mqm
+      - ./mqsc/20-mocks.mqsc:/etc/mqm/20-mocks.mqsc:ro
+    secrets:
+      - mqAdminPassword
+      - mqAppPassword
+    healthcheck:
+      test: ["CMD", "chkmqhealthy"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+secrets:
+  mqAdminPassword:
+    file: ./secrets/admin-password
+  mqAppPassword:
+    file: ./secrets/app-password
+
+volumes:
+  mqdata:

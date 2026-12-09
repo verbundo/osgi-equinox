@@ -1,0 +1,4 @@
+# answer with 201 and evaluate ${...} expressions using the request
+status=201
+template=true
+header.Location=/api/customers/100

@@ -1,0 +1,45 @@
+# JMS mock: listens on a request queue of your JMS server and replies (to JMSReplyTo) with a
+# response file. The connection factory is a bean defined here; put the JMS client jar(s) into
+# routes/ (plain jars are wrapped into bundles automatically). Camel 4 needs Jakarta JMS
+# (jakarta.jms) clients, e.g. IBM MQ's com.ibm.mq.jakarta.client.
+#
+#   message on queue CUSTOMER.REQUEST with JMSType "getCustomer" -> mocks/jms/customer/getCustomer.xml
+#
+# TIBCO EMS example (class names depend on your EMS client version):
+#   - name: jmsConnectionFactory
+#     type: com.tibco.tibjms.TibjmsConnectionFactory
+#     properties:
+#       serverUrl: tcp://localhost:7222
+#       userName: admin
+#       userPassword: ""
+# IBM MQ example:
+#   - name: jmsConnectionFactory
+#     type: com.ibm.mq.jakarta.jms.MQConnectionFactory
+#     properties:
+#       hostName: localhost
+#       port: 1414
+#       queueManager: QM1
+#       channel: DEV.APP.SVRCONN
+#       transportType: 1
+- beans:
+    - name: jmsConnectionFactory
+      type: com.tibco.tibjms.TibjmsConnectionFactory
+      properties:
+        serverUrl: tcp://localhost:7222
+        userName: admin
+        userPassword: ""
+- route:
+    id: jms-mock
+    from:
+      uri: jms:queue:CUSTOMER.REQUEST
+      parameters:
+        connectionFactory: "#jmsConnectionFactory"
+      steps:
+        - to: bean:recorder?method=record
+        - setHeader:
+            name: MockDir
+            constant: jms/customer
+        - setHeader:
+            name: MockKey
+            simple: "${header.JMSType}"
+        - to: bean:mock?method=respond
