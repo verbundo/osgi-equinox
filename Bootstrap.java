@@ -75,11 +75,15 @@ public class Bootstrap {
     static final Path LOCK = ROOT.resolve("plugins.lock");
     static final String LOCAL_PREFIX = "local.";
 
-    record Entry(String file, String group, String artifact, String version, String sha256, boolean wrap) {
+    /** A bundle from a Maven repository (group/artifact/version), or from a local file (local != null). */
+    record Entry(String file, String group, String artifact, String version, String local, String sha256, boolean wrap) {
         String path() {
             return group.replace('.', '/') + "/" + artifact + "/" + version + "/" + artifact + "-" + version + ".jar";
         }
-        String coords() { return group + ":" + artifact + ":" + version; }
+        String coords() { return local != null ? "file:" + local : group + ":" + artifact + ":" + version; }
+        /** Name of the jar the bundle is made from, kept in the wrapped bundle's Bundle-Name. */
+        String sourceName() { return local != null ? Path.of(local).getFileName().toString() : artifact + "-" + version + ".jar"; }
+        Path localPath() { return ROOT.resolve(local); }
     }
 
     static String repo = env("BOOTSTRAP_REPO", "https://repo1.maven.org/maven2");
@@ -144,11 +148,15 @@ public class Bootstrap {
             line = line.strip();
             if (line.isEmpty() || line.startsWith("#")) continue;
             String[] f = line.split("\\s+");
-            String[] c = f.length >= 3 ? f[1].split(":") : new String[0];
-            if (c.length != 3 || f[2].length() != 64 || f.length > 4 || (f.length == 4 && !f[3].equals("wrap"))) {
-                throw new IOException("plugins.lock line " + n + ": expected '<file> <group:artifact:version> <sha256> [wrap]'");
+            boolean local = f.length >= 3 && f[1].startsWith("file:");
+            String[] c = f.length >= 3 && !local ? f[1].split(":") : new String[0];
+            if ((!local && c.length != 3) || f[2].length() != 64 || f.length > 4 || (f.length == 4 && !f[3].equals("wrap"))) {
+                throw new IOException("plugins.lock line " + n
+                        + ": expected '<file> <group:artifact:version> <sha256> [wrap]' or '<file> file:<path> <sha256> [wrap]'");
             }
-            out.add(new Entry(f[0], c[0], c[1], c[2], f[2].toLowerCase(), f.length == 4));
+            out.add(local
+                    ? new Entry(f[0], null, null, null, f[1].substring(5), f[2].toLowerCase(), f.length == 4)
+                    : new Entry(f[0], c[0], c[1], c[2], null, f[2].toLowerCase(), f.length == 4));
         }
         return out;
     }
@@ -160,7 +168,12 @@ public class Bootstrap {
         List<Entry> todo = new ArrayList<>();
         for (Entry e : lock) {
             Path p = PLUGINS.resolve(e.file());
-            if (force || !Files.exists(p) || (!e.wrap() && !e.sha256().equals(sha256(p)))) todo.add(e);
+            if (!force && Files.exists(p) && (e.wrap() || e.sha256().equals(sha256(p)))) continue;
+            if (e.local() != null) {
+                installLocal(e);
+            } else {
+                todo.add(e);
+            }
         }
         System.out.println("Bundles: " + lock.size() + " in plugins.lock, " + todo.size() + " to download from " + repo);
 
@@ -191,6 +204,30 @@ public class Bootstrap {
         extras(lock, prune);
     }
 
+    /**
+     * A bundle made from a jar in the project (e.g. a vendor client in thirdparties/ that is not in any public
+     * repository). When the jar is not there, as on a machine without it, the bundle is skipped with a warning.
+     */
+    static void installLocal(Entry e) throws Exception {
+        Path src = e.localPath();
+        if (!Files.isRegularFile(src)) {
+            System.out.println("  skipped    " + e.file() + " (" + e.local() + " not found)");
+            return;
+        }
+        String sha = sha256(src);
+        if (!sha.equals(e.sha256())) {
+            throw new IOException(e.local() + ": SHA-256 " + sha + " differs from plugins.lock (" + e.sha256()
+                    + "); if the jar was replaced on purpose, put the new checksum in plugins.lock");
+        }
+        Path target = PLUGINS.resolve(e.file());
+        if (e.wrap()) {
+            wrap(src, target, e.sourceName());
+        } else {
+            Files.copy(src, target, StandardCopyOption.REPLACE_EXISTING);
+        }
+        System.out.println("  " + (e.wrap() ? "wrapped    " : "copied     ") + e.file() + " from " + e.local());
+    }
+
     static void fetch(HttpClient http, Entry e) throws Exception {
         HttpRequest.Builder rb = HttpRequest.newBuilder(URI.create(repo + "/" + e.path()))
                 .timeout(Duration.ofMinutes(5)).GET();
@@ -209,7 +246,7 @@ public class Bootstrap {
             }
             Path target = PLUGINS.resolve(e.file());
             if (e.wrap()) {
-                wrap(part, target, e.artifact() + "-" + e.version() + ".jar");
+                wrap(part, target, e.sourceName());
             } else {
                 Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);
             }
@@ -390,13 +427,21 @@ public class Bootstrap {
         List<String> problems = new ArrayList<>();
         for (Entry e : lock) {
             Path p = PLUGINS.resolve(e.file());
-            if (!Files.exists(p)) { problems.add("missing  " + e.file()); continue; }
+            if (!Files.exists(p)) {
+                if (e.local() != null && !Files.isRegularFile(e.localPath())) {
+                    System.out.println("  skipped  " + e.file() + " (" + e.local() + " not found)");
+                    ok++;
+                } else {
+                    problems.add("missing  " + e.file());
+                }
+                continue;
+            }
             if (e.wrap()) {
                 String name;
                 try (JarFile jf = new JarFile(p.toFile())) {
                     name = jf.getManifest() == null ? null : jf.getManifest().getMainAttributes().getValue("Bundle-Name");
                 }
-                if (!("Wrap of " + e.artifact() + "-" + e.version() + ".jar").equals(name)) {
+                if (!("Wrap of " + e.sourceName()).equals(name)) {
                     problems.add("changed  " + e.file() + " (not wrapped from " + e.coords() + ")");
                     continue;
                 }

@@ -2,6 +2,8 @@
 # Columns: file name in plugins/   Maven coordinates (group:artifact:version)   SHA-256 of the published jar   [wrap]
 # 'wrap' marks plain jars that Bootstrap turns into OSGi bundles (exports all packages, optional imports).
 # File names must stay <name>_<version>.jar: configuration/config.ini refers to bundles by <name>.
+# 'file:<path>' instead of Maven coordinates: a jar in this project (vendor jars not in public repositories);
+# skipped with a warning when the file is not there.
 
 camel-api_4.18.4.jar                                             org.apache.camel.karaf:camel-api:4.18.4                        1630c8f7f48b217fbdf39ebe24b93f68bf778066e711ce378920e343bf38e1b3
 camel-attachments_4.18.4.jar                                     org.apache.camel.karaf:camel-attachments:4.18.4                4b4024de0a58dda8711c008e53889b68c4eaeecb09d6471d829253a18fd3bb49
@@ -122,3 +124,6 @@ org.springframework.jms_6.2.19.jar                               org.springframe
 org.springframework.tx_6.2.19.jar                                org.springframework:spring-tx:6.2.19                           34a1b6f5d87ef4cca6849e1bc70a0f965eec6476737b3cae73ff2561a266ef73 wrap
 slf4j.api_2.0.17.jar                                             org.slf4j:slf4j-api:2.0.17                                     7b751d952061954d5abfed7181c1f645d336091b679891591d63329c622eb832
 slf4j.simple_2.0.17.jar                                          org.slf4j:slf4j-simple:2.0.17                                  ddfea59ac074c6d3e24ac2c38622d2d963895e17f70b38ed4bdae4d780be6964
+
+# TIBCO EMS client, Jakarta JMS 3 version (Camel 4 needs jakarta.jms; tibjms.jar is the javax.jms one)
+com.tibco.tibjms_10.5.0.jar                                      file:thirdparties/tibcoems/jakarta.jms-api-3/jakarta.jms-tibjms.jar fb0a080f46cdacfe546cf3e65d2198de050c9bc1daaefe6a8684d8d7420be7b4 wrap

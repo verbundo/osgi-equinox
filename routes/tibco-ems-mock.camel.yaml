@@ -1,0 +1,141 @@
+# TIBCO EMS mocks. Uses the shared JMS connection #ems, defined in etc/local.jms-ems.cfg (server, user).
+# Queue names: etc/camel.routes.tibco_ems_mock.cfg
+# Needs the EMS client bundle com.tibco.tibjms (plugins.lock / thirdparties/tibcoems).
+#
+# ems-reply  stands in for a service that BW calls with "JMS Request Reply":
+#            message on {{ems.requestQueue}} with JMSType getCustomer
+#              -> reply from mocks/ems/{{ems.requestQueue}}/getCustomer.xml to the request's JMSReplyTo
+#            no JMSType -> mocks/ems/{{ems.requestQueue}}/default.*
+# ems-sink   takes the messages BW sends to {{ems.sinkQueue}} ("JMS Send Message") and records them
+# ems-send   sends a test message to EMS, for BW processes that receive JMS:
+#              POST http://localhost:8181/ems/queue/<name>[?wait=<ms>][&replyTo=<queue>][&<property>=<value>...]
+#              POST http://localhost:8181/ems/topic/<name>
+#
+# Every message is recorded in recordings/<route id>/.
+- route:
+    id: ems-reply
+    from:
+      uri: "jms:queue:{{ems.requestQueue}}"
+      parameters:
+        connectionFactory: "#ems"
+        jmsMessageType: Text
+        # several requests at once, so a slow reply (delayMs) does not hold up the others
+        concurrentConsumers: 5
+      steps:
+        - to: bean:recorder?method=record
+        # the reply gets only the properties set by the response's .meta file, not the request's
+        # (provider properties such as JMS_TIBCO_* cannot be set on a new message anyway);
+        # JMSType, JMSCorrelationID and JMSMessageID stay for use in templates: ${header.JMSType}
+        - removeHeaders:
+            pattern: "*"
+            excludePattern: "Camel.*|JMSType|JMSCorrelationID|JMSMessageID"
+        - setHeader:
+            name: MockDir
+            simple: "ems/{{ems.requestQueue}}"
+        - setHeader:
+            name: MockKey
+            simple: "${header.JMSType}"
+        - choice:
+            when:
+              - simple: "${header.MockKey} == null || ${header.MockKey} == ''"
+                steps:
+                  - setHeader:
+                      name: MockKey
+                      constant: default
+        - to: bean:mock?method=respond
+        # header.MockNoReply=true in a .meta file: no reply at all (BW's request times out)
+        - choice:
+            when:
+              - simple: "${header.MockNoReply} == 'true'"
+                steps:
+                  - setExchangePattern: InOnly
+        - removeHeaders:
+            pattern: "Mock.*|JMSMessageID|JMSCorrelationID"
+
+- route:
+    id: ems-sink
+    from:
+      uri: "jms:queue:{{ems.sinkQueue}}"
+      parameters:
+        connectionFactory: "#ems"
+        disableReplyTo: true
+      steps:
+        - to: bean:recorder?method=record
+
+- route:
+    id: ems-send
+    from:
+      uri: netty-http:http://0.0.0.0:8181/ems
+      parameters:
+        nettySharedHttpServer: "#mockHttpServer"
+        matchOnUriPrefix: true
+        httpMethodRestrict: POST
+      steps:
+        - to: bean:recorder?method=record
+        # /queue/NAME or /topic/NAME (exchange properties are never sent as JMS properties)
+        - setProperty:
+            name: EmsDestination
+            simple: "${header.CamelHttpPath.replaceFirst('^/', '').replaceFirst('/', ':')}"
+        - setProperty:
+            name: EmsWait
+            simple: "${header.wait}"
+        - setProperty:
+            name: EmsReplyTo
+            simple: "${header.replyTo}"
+        # drop the HTTP request headers: what is left are the query parameters, which become JMS
+        # headers (JMSType, JMSCorrelationID, ...) and properties (Camel* headers are never sent)
+        - removeHeaders:
+            pattern: "*"
+            excludePattern: "Camel.*|[A-Za-z_][A-Za-z0-9_]*"
+        - removeHeaders:
+            pattern: "Host|Accept|Connection|Expect|Origin|Referer|Authorization|Cookie|Pragma|wait|replyTo"
+        - convertBodyTo:
+            type: java.lang.String
+        - doTry:
+            steps:
+              - choice:
+                  when:
+                    - simple: "${exchangeProperty.EmsWait} != null && ${exchangeProperty.EmsWait} != ''"
+                      steps:
+                        - choice:
+                            when:
+                              - simple: "${exchangeProperty.EmsReplyTo} != null && ${exchangeProperty.EmsReplyTo} != ''"
+                                steps:
+                                  - toD:
+                                      uri: "jms:${exchangeProperty.EmsDestination}?connectionFactory=#ems&jmsMessageType=Text&exchangePattern=InOut&requestTimeout=${exchangeProperty.EmsWait}&replyTo=${exchangeProperty.EmsReplyTo}"
+                            otherwise:
+                              steps:
+                                - toD:
+                                    uri: "jms:${exchangeProperty.EmsDestination}?connectionFactory=#ems&jmsMessageType=Text&exchangePattern=InOut&requestTimeout=${exchangeProperty.EmsWait}"
+                        # the reply's JMS headers and properties become HTTP headers of the answer
+                        - removeHeaders:
+                            pattern: "JMSDestination|JMSReplyTo|JMSCorrelationIDAsBytes|JMSX.*|JMS_.*"
+                        - setHeader:
+                            name: CamelHttpResponseCode
+                            constant: 200
+                  otherwise:
+                    steps:
+                      - toD:
+                          uri: "jms:${exchangeProperty.EmsDestination}?connectionFactory=#ems&jmsMessageType=Text&exchangePattern=InOnly&includeSentJMSMessageID=true"
+                      - setBody:
+                          simple: "sent to ${exchangeProperty.EmsDestination}, JMSMessageID ${header.JMSMessageID}\n"
+                      - setHeader:
+                          name: CamelHttpResponseCode
+                          constant: 202
+            doCatch:
+              - exception:
+                  - org.apache.camel.ExchangeTimedOutException
+                steps:
+                  - setBody:
+                      simple: "no reply within ${exchangeProperty.EmsWait} ms\n"
+                  - setHeader:
+                      name: CamelHttpResponseCode
+                      constant: 504
+              - exception:
+                  - java.lang.Exception
+                steps:
+                  - setBody:
+                      simple: "${exception.message}\n"
+                  - setHeader:
+                      name: CamelHttpResponseCode
+                      constant: 502

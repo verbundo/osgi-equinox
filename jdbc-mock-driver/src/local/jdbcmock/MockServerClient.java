@@ -84,6 +84,47 @@ final class MockServerClient {
         return response;
     }
 
+    /** Request header marking a connection check: the server answers it without SQL matching, and it is not recorded. */
+    static final String PING_HEADER = "X-Jdbc-Mock-Ping";
+
+    /**
+     * Checks that the mock server answers at the URL: Equinox is running and the jdbc-mock route is deployed.
+     * Any HTTP 200 JSON answer counts (an older server answers the check with a "no mock" error, which is fine).
+     */
+    void ping(int timeoutMs) throws SQLException {
+        byte[] payload = "{\"kind\":\"ping\",\"sql\":\"\",\"params\":[]}".getBytes(StandardCharsets.UTF_8);
+        int status;
+        String text;
+        try {
+            HttpURLConnection c = (HttpURLConnection) url.openConnection();
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setConnectTimeout(timeoutMs);
+            c.setReadTimeout(timeoutMs);
+            c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            c.setRequestProperty("Accept", "application/json");
+            c.setRequestProperty(PING_HEADER, "true");
+            OutputStream out = c.getOutputStream();
+            try {
+                out.write(payload);
+            } finally {
+                out.close();
+            }
+            status = c.getResponseCode();
+            InputStream in = status >= 400 ? c.getErrorStream() : c.getInputStream();
+            text = in == null ? "" : read(in);
+        } catch (IOException e) {
+            throw new SQLException("Cannot reach JDBC mock server " + url + " (is Equinox running?): " + e, "08001", e);
+        }
+        if (status != 200) {
+            throw new SQLException("JDBC mock server " + url + " answered HTTP " + status
+                    + " (is the jdbc-mock route deployed, and is the URL path right?): " + text.trim(), "08001");
+        }
+        if (!text.trim().startsWith("{")) {
+            throw new SQLException("Not a JDBC mock server at " + url + ": " + text, "08001");
+        }
+    }
+
     private static String read(InputStream in) throws IOException {
         try {
             ByteArrayOutputStream b = new ByteArrayOutputStream();

@@ -1,5 +1,8 @@
 # Mocking a JMS service (request/reply)
 
+> For TIBCO EMS, see [tibco-ems.md](tibco-ems.md): tested routes for request/reply, recording
+> and sending, with the EMS client installed from `thirdparties/tibcoems`.
+
 > **Not tested yet.** The building blocks are the same as for the tested HTTP mocks, but this
 > sample has not run against a real EMS or IBM MQ server. Check the points under
 > [Before first use](#before-first-use).

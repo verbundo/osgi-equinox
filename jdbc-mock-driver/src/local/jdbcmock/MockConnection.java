@@ -6,6 +6,7 @@ import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Savepoint;
 import java.sql.Statement;
 import java.util.HashMap;
@@ -51,7 +52,17 @@ final class MockConnection extends Handler {
         if (n.equals("nativeSQL")) return a[0];
         if (n.equals("close") || n.equals("abort")) { closed = true; return null; }
         if (n.equals("isClosed")) return closed;
-        if (n.equals("isValid")) return !closed;
+        if (n.equals("isValid")) {
+            // like a real driver: asks the server; timeout in seconds, 0 = default
+            if (closed) return false;
+            int seconds = a != null && a.length > 0 && a[0] != null ? (Integer) a[0] : 0;
+            try {
+                client.ping(seconds > 0 ? seconds * 1000 : 10000);
+                return true;
+            } catch (SQLException e) {
+                return false;
+            }
+        }
         if (n.equals("setAutoCommit")) { autoCommit = (Boolean) a[0]; return null; }
         if (n.equals("getAutoCommit")) return autoCommit;
         if (n.equals("commit") || n.equals("rollback") || n.equals("releaseSavepoint")) return null;

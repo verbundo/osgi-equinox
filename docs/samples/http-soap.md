@@ -1,5 +1,9 @@
 # Mocking a SOAP service over HTTP
 
+This page shows a route for a single SOAP service. For several services in one route, SOAP 1.2
+actions and one-way operations, see [soap-invoke.md](soap-invoke.md); for faults, HTTP errors and
+timeouts, see [soap-faults.md](soap-faults.md).
+
 The response is chosen by the SOAPAction header (the part after the last `/`, `#` or `:`). If there
 is no SOAPAction, as is usual with SOAP 1.2, the name of the first element in the SOAP Body (the
 operation) is used. Unknown operations get a SOAP fault.

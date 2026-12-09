@@ -1,0 +1,2 @@
+# reply after 10 s, e.g. longer than BW's request timeout
+delayMs=10000

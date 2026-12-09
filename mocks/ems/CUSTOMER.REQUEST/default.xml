@@ -1,0 +1,4 @@
+<error xmlns="http://example.com/customer">
+  <code>UNKNOWN_REQUEST</code>
+  <message>No mock reply for JMSType '${header.JMSType}'</message>
+</error>

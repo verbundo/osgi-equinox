@@ -25,6 +25,7 @@ import org.slf4j.LoggerFactory;
  * Bean "jdbcMock": answers requests from the mock JDBC driver (jdbc:mock:http://...).
  *
  * Request body (JSON, sent by the driver): {"sql": "...", "params": [...], "kind": "query|update|execute|call"}
+ * Kind "ping" is the driver's connection check: answered with {"ok":true}, without matching.
  *
  * Mock definitions: every *.json file in MockDir (relative to mocks.dir, default "jdbc") holds one
  * definition or an array of them:
@@ -57,6 +58,16 @@ public class JdbcMockResponder {
         Path dir = MockSettings.resolve(settings.mocksDir, dirHeader != null ? dirHeader : "jdbc");
 
         JsonObject request = (JsonObject) Jsoner.deserialize(in.getBody(String.class));
+        if ("ping".equals(request.get("kind"))) {
+            // connection check by the driver (getConnection, isValid): no SQL to match
+            in.setBody("{\"ok\":true}");
+            if (in.getHeader(Exchange.HTTP_METHOD) != null) {
+                MockFiles.clearRequestHeaders(in);
+                in.setHeader(Exchange.HTTP_RESPONSE_CODE, 200);
+            }
+            in.setHeader(Exchange.CONTENT_TYPE, "application/json; charset=UTF-8");
+            return;
+        }
         String sql = String.valueOf(request.get("sql"));
         @SuppressWarnings("unchecked")
         List<Object> params = request.get("params") instanceof List ? (List<Object>) request.get("params") : new ArrayList<>();

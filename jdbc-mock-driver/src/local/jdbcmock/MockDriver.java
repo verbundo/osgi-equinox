@@ -18,6 +18,8 @@ import java.util.logging.Logger;
  * Options (in the URL or as connection properties):
  *   productName, productVersion  what DatabaseMetaData reports (default MockDB 1.0)
  *   connectTimeout               HTTP connect timeout in ms (default 10000)
+ *   checkOnConnect               true (default): getConnection() checks that the server answers and fails
+ *                                if it does not; false: connect without checking (fails at the first statement)
  * User and password are accepted and ignored.
  */
 public class MockDriver implements Driver {
@@ -58,6 +60,10 @@ public class MockDriver implements Driver {
         }
         int connectTimeout = Integer.parseInt(props.getProperty("connectTimeout", "10000"));
         MockServerClient client = new MockServerClient(httpUrl, connectTimeout);
+        // Fail here, like a real driver, when the server is not there (e.g. for "Test Connection" in BW).
+        if (!"false".equalsIgnoreCase(props.getProperty("checkOnConnect", "true"))) {
+            client.ping(connectTimeout);
+        }
         return Handler.proxy(Connection.class, new MockConnection(client, url, props));
     }
 

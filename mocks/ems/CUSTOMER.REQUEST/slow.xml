@@ -1,0 +1,7 @@
+<getCustomerResponse xmlns="http://example.com/customer">
+  <customer>
+    <id>42</id>
+    <name>John Smith</name>
+    <status>ACTIVE</status>
+  </customer>
+</getCustomerResponse>

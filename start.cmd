@@ -5,6 +5,8 @@ rem Java: the java in PATH, or set EQUINOX_JAVA_HOME to a JDK 25 folder (for exa
 setlocal
 cd /d "%~dp0"
 set "PIDFILE=equinox.pid"
+rem The SSH console keeps its host key and authorized_keys here (not in git)
+if not exist configuration\ssh mkdir configuration\ssh
 if defined EQUINOX_JAVA_HOME set "PATH=%EQUINOX_JAVA_HOME%\bin;%PATH%"
 
 set "LAUNCHER="

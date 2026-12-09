@@ -6,10 +6,13 @@ Samples for mocking the backends of TIBCO BW processes with Camel YAML routes ru
 |---|---|---|
 | [rest.md](rest.md) | REST/JSON over HTTP | tested |
 | [http-soap.md](http-soap.md) | SOAP over HTTP | tested |
+| [soap-invoke.md](soap-invoke.md) | SOAP services called by BW: many services in one route, SOAP 1.1 and 1.2, per-value and echoed responses, one-way operations | tested |
+| [soap-faults.md](soap-faults.md) | SOAP error cases: declared and undeclared faults, HTTP errors, timeouts, invalid responses | tested with curl; BW side not tested |
 | [jdbc.md](jdbc.md) | Database (through the mock JDBC driver): setup and reference | tested |
 | [jdbc-query.md](jdbc-query.md) | JDBC Query activity (SELECT) | tested |
 | [jdbc-update.md](jdbc-update.md) | JDBC Update activity (INSERT, UPDATE, DELETE, batch) | tested |
 | [jdbc-sql-direct.md](jdbc-sql-direct.md) | SQL Direct activity (SQL built at runtime) | tested |
+| [tibco-ems.md](tibco-ems.md) | TIBCO EMS: replying to BW's JMS Request Reply, recording what BW sends, sending test messages to BW | tested against EMS 8.3; not yet with BW |
 | [jms.md](jms.md) | JMS request/reply (TIBCO EMS, IBM MQ) | not tested yet |
 | [jms-soap.md](jms-soap.md) | SOAP over JMS | not tested yet |
 | [ibm-mq-publish.md](ibm-mq-publish.md) | Publishing a test message to IBM MQ for a BW listener, optionally waiting for its reply | tested (script); Equinox route not tested yet |
@@ -31,6 +34,7 @@ Samples for mocking the backends of TIBCO BW processes with Camel YAML routes ru
 | `mock` | `to: bean:mock?method=respond` | Answers with the response file chosen by the `MockDir` and `MockKey` headers. |
 | `jdbcMock` | `to: bean:jdbcMock?method=respond` | Answers the mock JDBC driver from `mocks/jdbc/*.json`. |
 | `recorder` | `to: bean:recorder?method=record` | Writes the request to `recordings/<route id>/`. Call it first. |
+| `#<name>` JMS connection | `connectionFactory: "#ems"` in a `jms:` endpoint | One shared JMS connection per `etc/local.jms-<name>.cfg`, for all route files. See [tibco-ems.md](tibco-ems.md#shared-jms-connections). |
 
 Always give the method (`?method=respond`, `?method=record`). Without it, Camel may pick the wrong one.
 
@@ -60,6 +64,13 @@ delayMs=2000
 template=true
 ```
 
+### Sending test requests with curl
+
+Always give a `Content-Type` (`-H 'Content-Type: text/xml'`, `application/json`, `text/plain`).
+`curl -d` without one sends `application/x-www-form-urlencoded`, and when the body is not form data
+(XML, JSON, plain text) the HTTP server closes the connection without an answer (`curl: (52) Empty
+reply from server`). BW and other real clients always send a content type.
+
 ### Recordings
 
 Each request becomes one file in `recordings/<route id>/` (or the folder given in the `MockRecordDir`
@@ -70,5 +81,6 @@ run and inspect it afterwards.
 ### Settings
 
 - `etc/local.mocks.cfg`: HTTP host and port, `mocks.dir`, `recordings.dir`.
+- `etc/local.jms-<name>.cfg`: a shared JMS connection `#<name>` (class, server, user).
 - `etc/camel.routes.<file name>.cfg`: values for `{{key}}` placeholders in one route file. Dashes in
   the file name become underscores: `rest-mock.camel.yaml` reads `etc/camel.routes.rest_mock.cfg`.

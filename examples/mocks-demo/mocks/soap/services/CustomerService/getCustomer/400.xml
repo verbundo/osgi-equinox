@@ -1,0 +1,11 @@
+<env:Envelope xmlns:env="http://www.w3.org/2003/05/soap-envelope" xmlns:cus="http://example.com/customer">
+  <env:Body>
+    <env:Fault>
+      <env:Code><env:Value>env:Sender</env:Value></env:Code>
+      <env:Reason><env:Text xml:lang="en">Invalid customer id</env:Text></env:Reason>
+      <env:Detail>
+        <cus:InvalidRequestFault><cus:field>id</cus:field></cus:InvalidRequestFault>
+      </env:Detail>
+    </env:Fault>
+  </env:Body>
+</env:Envelope>

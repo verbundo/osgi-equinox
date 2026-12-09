@@ -77,6 +77,9 @@ The operating system's proxy settings are used. To set a proxy explicitly:
    SHA-256 of the published jar and, for a plain (non-OSGi) jar, `wrap`. The file name must be
    `<name>_<version>.jar`, because `configuration/config.ini` refers to bundles by `<name>`.
    The checksum: `curl -s <repo>/<group path>/<artifact>/<version>/<artifact>-<version>.jar | sha256sum`.
+   A vendor jar that is in no public repository (such as the TIBCO EMS client in
+   `thirdparties/tibcoems`) gets `file:<path in the project>` instead of the coordinates. It is
+   skipped with a warning where the file is missing.
 2. For a new bundle, add it to `osgi.bundles` in `configuration/config.ini`.
 3. Run `java Bootstrap.java --prune` and start the container to check it resolves.
 
@@ -97,3 +100,18 @@ The operating system's proxy settings are used. To set a proxy explicitly:
 Not in git: `plugins/`, runtime state (`configuration/` except `config.ini`, `recordings/`,
 `equinox.out`, `equinox.pid`), build output and the MQ passwords in `docker/ibm-mq/secrets/`.
 The SSH console needs your public key in `configuration/ssh/authorized_keys` on each machine.
+It accepts **RSA keys only** (`ssh-keygen -t rsa -b 4096`), with no password login. One line it
+cannot read, such as an `ssh-ed25519` key or a file saved as UTF-16 by PowerShell, makes it reject the
+whole file. The file is read at every login, so no restart is needed after editing it.
+If you also have an `ed25519` key, ssh may offer it first and the console then drops the connection
+("EdDSA provider not supported" in `equinox.out`). Offer only the RSA key:
+`ssh -o IdentitiesOnly=yes -i ~/.ssh/id_rsa -p 2222 localhost`, or put this in `~/.ssh/config`
+(`%USERPROFILE%\.ssh\config` on Windows) and connect with `ssh equinox`:
+
+```
+Host equinox
+    HostName localhost
+    Port 2222
+    IdentityFile ~/.ssh/id_rsa
+    IdentitiesOnly yes
+```

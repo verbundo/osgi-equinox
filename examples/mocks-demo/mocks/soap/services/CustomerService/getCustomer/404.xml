@@ -1,0 +1,14 @@
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cus="http://example.com/customer">
+  <soapenv:Body>
+    <soapenv:Fault>
+      <faultcode>soapenv:Client</faultcode>
+      <faultstring>Customer 404 not found</faultstring>
+      <detail>
+        <cus:CustomerNotFoundFault>
+          <cus:id>404</cus:id>
+          <cus:reason>NOT_FOUND</cus:reason>
+        </cus:CustomerNotFoundFault>
+      </detail>
+    </soapenv:Fault>
+  </soapenv:Body>
+</soapenv:Envelope>

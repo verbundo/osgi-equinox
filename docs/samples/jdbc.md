@@ -20,10 +20,14 @@ and set the JDBC Connection resource to:
 URL options, separated by `;`:
 - `productName=Oracle`, `productVersion=19c`: what the driver reports as the database (default `MockDB`).
 - `connectTimeout=10000`: HTTP connect timeout in ms.
+- `checkOnConnect=false`: open connections without contacting the server. By default, opening a
+  connection (including BW's **Test Connection**) checks that Equinox runs and the `jdbc-mock` route
+  answers at the URL, and fails with an error saying which of the two is missing.
 
 Example: `jdbc:mock:http://localhost:8181/jdbc;productName=Oracle`
 
-Transactions (`commit`, `rollback`) are accepted and ignored. `isValid()` is answered by the driver.
+Transactions (`commit`, `rollback`) are accepted and ignored. `isValid()` asks the server, like the
+check when a connection is opened. These checks are not recorded in `recordings/`.
 A pool's test query (e.g. `SELECT 1 FROM DUAL`) needs a mock like any other statement.
 
 ## Route: `routes/jdbc-mock.camel.yaml`

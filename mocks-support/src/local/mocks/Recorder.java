@@ -36,6 +36,10 @@ public class Recorder {
 
     public void record(Exchange exchange) throws Exception {
         Message in = exchange.getMessage();
+        // connection checks of the mock JDBC driver (getConnection, isValid) are not requests worth recording
+        if (in.getHeader("X-Jdbc-Mock-Ping") != null) {
+            return;
+        }
         // read the body once as text and put it back, so it can still be used after recording
         String body = in.getBody(String.class);
         in.setBody(body);

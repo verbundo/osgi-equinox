@@ -5,6 +5,8 @@ cd "$(dirname "$0")" || exit 1
 LAUNCHER=$(ls plugins/org.eclipse.equinox.launcher_*.jar 2>/dev/null | sort | tail -n 1)
 [ -n "$LAUNCHER" ] || { echo "No Equinox launcher in plugins/: run 'java Bootstrap.java' first"; exit 1; }
 PIDFILE=equinox.pid
+# The SSH console keeps its host key and authorized_keys here (not in git)
+mkdir -p configuration/ssh
 
 if [ "$1" = "-d" ]; then
   shift

@@ -15,6 +15,7 @@ import org.osgi.framework.BundleContext;
 import org.osgi.framework.Constants;
 import org.osgi.framework.ServiceRegistration;
 import org.osgi.service.cm.ManagedService;
+import org.osgi.service.cm.ManagedServiceFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,6 +25,7 @@ import org.slf4j.LoggerFactory;
  *   bean "mock"      answers with a response file              (MockResponder)
  *   bean "jdbcMock"  answers the mock JDBC driver per SQL      (JdbcMockResponder)
  *   bean "recorder"  writes received requests to recordings/   (Recorder)
+ * and, for each etc/local.jms-<name>.cfg, a shared JMS connection #<name> (JmsConnections).
  * Beans are found by route files through the OSGi service registry (service property name / service.pid).
  */
 public class Activator implements BundleActivator, ManagedService {
@@ -34,6 +36,8 @@ public class Activator implements BundleActivator, ManagedService {
     private final List<ServiceRegistration<?>> registrations = new ArrayList<>();
     private BundleContext context;
     private ServiceRegistration<ManagedService> configRegistration;
+    private ServiceRegistration<ManagedServiceFactory> jmsRegistration;
+    private JmsConnections jms;
     private CamelContext serverCamel;
     private DefaultNettySharedHttpServer server;
     private String serverAddress;
@@ -45,11 +49,19 @@ public class Activator implements BundleActivator, ManagedService {
         props.put(Constants.SERVICE_PID, MockSettings.PID);
         // ConfigAdmin calls updated() with etc/local.mocks.cfg (or null) and that starts everything
         configRegistration = context.registerService(ManagedService.class, this, props);
+
+        // ConfigAdmin calls JmsConnections.updated() for every etc/local.jms-<name>.cfg
+        jms = new JmsConnections(context);
+        Dictionary<String, Object> jmsProps = new Hashtable<>();
+        jmsProps.put(Constants.SERVICE_PID, JmsConnections.FACTORY_PID);
+        jmsRegistration = context.registerService(ManagedServiceFactory.class, jms, jmsProps);
     }
 
     @Override
     public synchronized void stop(BundleContext context) {
         configRegistration.unregister();
+        jmsRegistration.unregister();
+        jms.close();
         unpublish();
         stopServer();
     }
