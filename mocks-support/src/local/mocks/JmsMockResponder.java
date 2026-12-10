@@ -37,19 +37,26 @@ import org.xml.sax.InputSource;
  * Bean "jmsMock": answers a JMS request (BW "JMS Request Reply") with a reply file chosen by rules on
  * the request's content.
  *
+ * Method respond also answers HTTP requests (e.g. XML posted by BW's Send HTTP Request): conditions
+ * "properties" then match HTTP headers and query parameters, "replyProperties" become response headers,
+ * the reply file's .meta gives the HTTP status, and "noReply" has no effect. See
+ * docs/samples/http-xml.md.
+ *
  * MockDir (relative to mocks.dir) is the queue's folder, e.g. ems/CUSTOMER.REQUEST. Its rules.json
  * (read on every request; optional) holds an array of rules, or {"namespaces": {...}, "rules": [...]}:
  *   {
  *     "description": "customer 42",                       free text, shown in the log
  *     "xpath":       "/getCustomer/id = '42'",            XPath on the body, true/non-empty = match
  *     "jmsType":     "getCustomer",                       request JMSType
- *     "properties":  {"operation": "get"},                request JMS properties ("*" = present)
+ *     "method":      ["GET", "HEAD"],                     HTTP method (case ignored); HTTP only
+ *     "properties":  {"operation": "get"},                request JMS properties / HTTP headers ("*" = present)
  *     "namespaces":  {"c": "http://example.com/customer"},  prefixes for this rule's xpath
  *     "reply":       "customer-42.xml",                   reply file in MockDir (extension optional)
  *     "replyProperties": {"status": "OK"},                JMS properties of the reply
  *     "delayMs":     2000,                                wait before replying
  *     "noReply":     true                                 send no reply at all
  *   }
+ * jmsType, method and each properties value may be a list: the request's value must be one of them.
  * All conditions given must hold; the first matching rule wins. Without "namespaces" (neither in the
  * rule nor at the top of the file) namespaces are ignored: the XPath uses local names only, whatever
  * prefixes the request uses.
@@ -105,7 +112,7 @@ public class JmsMockResponder {
         } else {
             key = jmsType == null || jmsType.isBlank() ? "default" : jmsType;
         }
-        LOG.info("JMS mock {}: {} -> {}", dir.getFileName(), rule != null ? ruleName : "no rule matched", key);
+        LOG.info("Mock rules {}: {} -> {}", dir.getFileName(), rule != null ? ruleName : "no rule matched", key);
 
         // the reply carries only the properties the mock sets; JMSType and the IDs stay for templates,
         // Mock* (MockDir) for the lookup
@@ -169,7 +176,7 @@ public class JmsMockResponder {
         }
         in.setHeader("MockOutcome", outcome);
         in.setHeader("MockRule", ruleName);
-        LOG.info("JMS mock {}: {} -> {}{}{}", dir.getFileName(), ruleName, outcome, detail,
+        LOG.info("Mock rules {}: {} -> {}{}{}", dir.getFileName(), ruleName, outcome, detail,
                 sendTo != null ? ", send to " + sendTo : "");
     }
 
@@ -228,14 +235,21 @@ public class JmsMockResponder {
 
     private static boolean matches(JsonObject rule, Map<String, String> fileNamespaces, Request request, String name) {
         Object type = rule.get("jmsType");
-        if (type != null && !type.toString().equals(request.jmsType)) {
+        if (type != null && !oneOf(type, request.jmsType, false)) {
             return false;
+        }
+        Object method = rule.get("method");
+        if (method != null) {
+            Object actual = request.headers.get(Exchange.HTTP_METHOD);
+            if (!oneOf(method, actual == null ? null : actual.toString(), true)) {
+                return false;
+            }
         }
         if (rule.get("properties") instanceof Map<?, ?> props) {
             for (Map.Entry<?, ?> e : props.entrySet()) {
                 Object actual = request.headers.get(e.getKey().toString());
                 Object expected = e.getValue();
-                if (actual == null ? expected != null : !"*".equals(expected) && !actual.toString().equals(String.valueOf(expected))) {
+                if (actual == null ? expected != null : !oneOf(expected, actual.toString(), false)) {
                     return false;
                 }
             }
@@ -304,6 +318,26 @@ public class JmsMockResponder {
     }
 
     /** The request, with its body parsed at most once per namespace mode. */
+    /**
+     * Whether actual is the expected value or, for a list, one of its values. "*" matches any value;
+     * a missing actual value matches nothing.
+     */
+    private static boolean oneOf(Object expected, String actual, boolean ignoreCase) {
+        if (actual == null) {
+            return false;
+        }
+        if (expected instanceof List<?> values) {
+            for (Object v : values) {
+                if (oneOf(v, actual, ignoreCase)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        String e = String.valueOf(expected);
+        return "*".equals(e) || (ignoreCase ? e.equalsIgnoreCase(actual) : e.equals(actual));
+    }
+
     private static final class Request {
         final String body;
         final String jmsType;

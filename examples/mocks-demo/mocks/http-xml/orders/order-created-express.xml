@@ -1,0 +1,5 @@
+<o:createOrderResponse xmlns:o="http://example.com/order">
+  <o:orderId>5002</o:orderId>
+  <o:customerId>${xpath(/*[local-name()='createOrder']/*[local-name()='customerId']/text())}</o:customerId>
+  <o:status>ACCEPTED_EXPRESS</o:status>
+</o:createOrderResponse>

@@ -134,8 +134,8 @@ mocks/ems/CUSTOMER.REQUEST/
 without a redeploy. Which rule answered is logged in `equinox.out`:
 
 ```
-JMS mock CUSTOMER.REQUEST: rules.json #1 (customer 42) -> customer-42.xml
-JMS mock CUSTOMER.REQUEST: no rule matched -> default
+Mock rules CUSTOMER.REQUEST: rules.json #1 (customer 42) -> customer-42.xml
+Mock rules CUSTOMER.REQUEST: no rule matched -> default
 ```
 
 ### rules.json
@@ -167,8 +167,8 @@ An array of rules. The first rule whose conditions all hold chooses the reply:
 | Field | Meaning |
 |---|---|
 | `xpath` | Condition on the request body: an XPath 1.0 expression; it matches when its result is true, a non-empty node set or a non-empty string. A body that is not XML matches no `xpath` rule |
-| `jmsType` | Condition: the request's `JMSType` equals this |
-| `properties` | Condition: request JMS properties, e.g. `{"operation": "getCustomer"}`; `"*"` means "present with any value" |
+| `jmsType` | Condition: the request's `JMSType` equals this, or one of a list: `["getCustomer", "findCustomer"]` |
+| `properties` | Condition: request JMS properties, e.g. `{"operation": "getCustomer"}`; a value can be a list of allowed values, e.g. `{"operation": ["get", "find"]}`; `"*"` means "present with any value" |
 | `namespaces` | Prefixes for the `xpath`, e.g. `{"c": "http://example.com/customer"}`; see below |
 | `reply` | Reply file in the queue's folder, with or without extension. Its `.meta` applies. Without `reply`: `default.*` |
 | `replyProperties` | JMS properties of the reply, on top of those in the reply file's `.meta` |
@@ -423,11 +423,11 @@ and `${xpath(...)}` reads from it. `order-cancelled-error.xml`:
 The decision for each message is in `equinox.out`:
 
 ```
-JMS mock CUSTOMER.EVENTS: rules.json #1 (order event without id: ...) -> reject (delivery 1 of 3)
-JMS mock CUSTOMER.EVENTS: rules.json #1 (order event without id: ...) -> reject (delivery 2 of 3)
-JMS mock CUSTOMER.EVENTS: rules.json #1 (order event without id: ...) -> drop (delivery 3 of 3: dropped)
-JMS mock CUSTOMER.EVENTS: rules.json #2 (cancelled order: ...) -> accept, send to queue:CUSTOMER.ERRORS
-JMS mock CUSTOMER.EVENTS: no rule matched -> accept
+Mock rules CUSTOMER.EVENTS: rules.json #1 (order event without id: ...) -> reject (delivery 1 of 3)
+Mock rules CUSTOMER.EVENTS: rules.json #1 (order event without id: ...) -> reject (delivery 2 of 3)
+Mock rules CUSTOMER.EVENTS: rules.json #1 (order event without id: ...) -> drop (delivery 3 of 3: dropped)
+Mock rules CUSTOMER.EVENTS: rules.json #2 (cancelled order: ...) -> accept, send to queue:CUSTOMER.ERRORS
+Mock rules CUSTOMER.EVENTS: no rule matched -> accept
 ```
 
 A rejection also logs a warning from Camel, "Execution of JMS message listener failed ...

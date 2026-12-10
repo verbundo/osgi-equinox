@@ -2,6 +2,8 @@
 
 The response is chosen by HTTP method and path. Add an endpoint by adding a file; no route change needed.
 
+To choose the response by the content of a posted XML body (XPath), see [http-xml.md](http-xml.md).
+
 ## Route: `routes/rest-mock.camel.yaml`
 
 ```yaml

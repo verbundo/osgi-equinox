@@ -1,0 +1,4 @@
+<o:error xmlns:o="http://example.com/order">
+  <o:code>INTERNAL_ERROR</o:code>
+  <o:message>Simulated server error</o:message>
+</o:error>

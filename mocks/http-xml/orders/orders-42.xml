@@ -1,0 +1,12 @@
+<o:getOrdersResponse xmlns:o="http://example.com/order">
+  <o:order>
+    <o:id>1001</o:id>
+    <o:status>SHIPPED</o:status>
+    <o:amount>250.00</o:amount>
+  </o:order>
+  <o:order>
+    <o:id>1002</o:id>
+    <o:status>OPEN</o:status>
+    <o:amount>99.90</o:amount>
+  </o:order>
+</o:getOrdersResponse>

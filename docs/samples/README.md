@@ -6,6 +6,7 @@ Samples for mocking the backends of TIBCO BW processes with Camel YAML routes ru
 |---|---|---|
 | [rest.md](rest.md) | REST/JSON over HTTP | tested |
 | [http-soap.md](http-soap.md) | SOAP over HTTP | tested |
+| [http-xml.md](http-xml.md) | XML over HTTP (BW Send HTTP Request): response chosen by XPath rules, headers and query parameters, one folder per URL path | tested with curl; not yet with BW |
 | [soap-invoke.md](soap-invoke.md) | SOAP services called by BW: many services in one route, SOAP 1.1 and 1.2, per-value and echoed responses, one-way operations | tested |
 | [soap-faults.md](soap-faults.md) | SOAP error cases: declared and undeclared faults, HTTP errors, timeouts, invalid responses | tested with curl; BW side not tested |
 | [jdbc.md](jdbc.md) | Database (through the mock JDBC driver): setup and reference | tested |
@@ -33,7 +34,7 @@ Samples for mocking the backends of TIBCO BW processes with Camel YAML routes ru
 | `#mockHttpServer` | `nettySharedHttpServer: "#mockHttpServer"` in a `netty-http` endpoint | One HTTP port (8181) shared by all route files. |
 | `mock` | `to: bean:mock?method=respond` | Answers with the response file chosen by the `MockDir` and `MockKey` headers. |
 | `jdbcMock` | `to: bean:jdbcMock?method=respond` | Answers the mock JDBC driver from `mocks/jdbc/*.json`. |
-| `jmsMock` | `to: bean:jmsMock?method=respond` / `?method=consume` | Answers a JMS request with the reply file chosen by `MockDir/rules.json` (XPath, JMSType, properties), or decides per rule what happens to a message sent without reply. See [tibco-ems.md](tibco-ems.md#ems-reply-mocking-services-that-bw-calls-with-jms-request-reply). |
+| `jmsMock` | `to: bean:jmsMock?method=respond` / `?method=consume` | Answers a JMS or HTTP request with the reply file chosen by `MockDir/rules.json` (XPath, JMSType, properties or HTTP headers), or decides per rule what happens to a message sent without reply. See [tibco-ems.md](tibco-ems.md#ems-reply-mocking-services-that-bw-calls-with-jms-request-reply) and [http-xml.md](http-xml.md). |
 | `emsQueues` | `to: bean:emsQueues?method=handle` | Makes a TIBCO EMS queue refuse sends, so BW's JMS Send Message fails. See [tibco-ems.md](tibco-ems.md#ems-queues-making-bws-send-fail). |
 | `recorder` | `to: bean:recorder?method=record` | Writes the request to `recordings/<route id>/`. Call it first. |
 | `#<name>` JMS connection | `connectionFactory: "#ems"` in a `jms:` endpoint | One shared JMS connection per `etc/local.jms-<name>.cfg`, for all route files. See [tibco-ems.md](tibco-ems.md#shared-jms-connections). |

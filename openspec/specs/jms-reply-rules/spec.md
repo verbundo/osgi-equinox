@@ -24,11 +24,15 @@ The `jmsMock` bean's `respond` method SHALL choose the reply file in `MockDir` a
 - **THEN** the reply is the queue's `default.*` file
 
 ### Requirement: Rule conditions
-A rule SHALL match when all of its given conditions hold: `xpath`, an XPath 1.0 expression evaluated as boolean on the request body (a body that is not XML does not match); `jmsType`, equal to the request's `JMSType`; `properties`, each named request property equal to the given value, or present for `"*"`. A rule without conditions SHALL match every request.
+A rule SHALL match when all of its given conditions hold: `xpath`, an XPath 1.0 expression evaluated as boolean on the request body (a body that is not XML does not match); `jmsType`, equal to the request's `JMSType`; `method`, equal to the HTTP method, case ignored (never matching a JMS request); `properties`, each named request property equal to the given value, or present for `"*"`. The values of `jmsType`, `method` and `properties` MAY be lists, and SHALL then match when the request's value is one of them. A rule without conditions SHALL match every request.
 
 #### Scenario: Property condition
 - **WHEN** a rule has `"properties": {"operation": "*"}` and the request has no property `operation`
 - **THEN** the rule does not match
+
+#### Scenario: Several methods and values
+- **WHEN** a rule has `"method": ["GET", "HEAD"]` and `"properties": {"X-Env": ["test", "uat"]}`
+- **THEN** a GET or HEAD request with header `X-Env: uat` matches, and a POST request or a request with `X-Env: prod` does not
 
 ### Requirement: Namespaces
 Without `namespaces` in the rule or at the top of `rules.json` (`{"namespaces": {...}, "rules": [...]}`), the XPath SHALL be evaluated with namespaces ignored, on local names only. With `namespaces`, it SHALL be evaluated namespace-aware with the declared prefixes, the rule's own declarations taking precedence.
@@ -50,3 +54,14 @@ An invalid `rules.json` SHALL be ignored, a rule with an invalid XPath skipped, 
 #### Scenario: Missing reply file
 - **WHEN** the matching rule names `reply` `missing-file` and no such file exists
 - **THEN** a warning names the rule and file, and the reply is `default.*`
+
+### Requirement: Rules for XML over HTTP
+The `respond` method of the `jmsMock` bean SHALL also answer HTTP requests with the same `rules.json`. For HTTP, `properties` conditions SHALL match request headers and query parameters, `replyProperties` SHALL become response headers, and the reply file's `.meta` SHALL give the HTTP status. The sample route `http-xml-mock` SHALL take the rules folder from the URL path below `/xml` (`mocks/http-xml/<path>/`) and SHALL NOT let `..` in the path leave `mocks/http-xml`.
+
+#### Scenario: XML POST chosen by XPath
+- **WHEN** BW posts `<getOrders xmlns="http://example.com/order"><customerId>42</customerId></getOrders>` to `/xml/orders`
+- **THEN** the mock answers with `mocks/http-xml/orders/orders-42.xml` and the header `X-Mock-Rule: orders-42`
+
+#### Scenario: Status from the reply file
+- **WHEN** a rule chooses `customer-not-found.xml` and its `.meta` has `status=404`
+- **THEN** the HTTP response status is 404
