@@ -1,0 +1,23 @@
+[
+  {
+    "description": "order event without id: processing fails, EMS delivers it again (3 deliveries, then dropped)",
+    "xpath": "not(/orderEvent/id) or /orderEvent/id = ''",
+    "action": "reject",
+    "attempts": 3
+  },
+  {
+    "description": "cancelled order: accepted, and an error notification goes to CUSTOMER.ERRORS",
+    "xpath": "/orderEvent/status = 'CANCELLED'",
+    "send": {
+      "to": "CUSTOMER.ERRORS",
+      "body": "order-cancelled-error.xml",
+      "jmsType": "OrderError",
+      "properties": {"severity": "WARN"}
+    }
+  },
+  {
+    "description": "orders over 10000: forwarded unchanged to the audit queue",
+    "xpath": "/orderEvent/amount > 10000",
+    "send": {"to": "CUSTOMER.AUDIT"}
+  }
+]

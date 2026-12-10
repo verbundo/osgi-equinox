@@ -24,11 +24,15 @@ A file ending in `.xml`, `.yaml` or `.yml` SHALL be wrapped into a bundle with s
 - **THEN** a bundle `camel.routes.rest-mock` is installed and its CamelContext is named `rest-mock`
 
 ### Requirement: One CamelContext per route bundle
-For every active bundle with a `Camel-Routes` header, the deployer SHALL start one CamelContext named after the bundle's `Camel-Context-Name`, load the listed files with the XML DSL loader for `.xml` and the YAML DSL loader for `.yaml`/`.yml`, and stop the context when the bundle stops, is updated or is uninstalled. Beans published as OSGi services SHALL be resolvable from the routes by the service properties `name` or `service.pid`.
+For every active bundle with a `Camel-Routes` header, the deployer SHALL start one CamelContext named after the bundle's `Camel-Context-Name`, load the listed files with the XML DSL loader for `.xml` and the YAML DSL loader for `.yaml`/`.yml`, and stop the context when the bundle stops, is updated or is uninstalled. Beans published as OSGi services SHALL be resolvable from the routes by the service properties `name` or `service.pid`. Routes created from route templates (`templatedRoute` entries) SHALL be added as well.
 
 #### Scenario: Routes start
 - **WHEN** a route bundle becomes active
 - **THEN** its routes run and the log shows "Started Camel routes from <bundle> (<n> routes, ...)"
+
+#### Scenario: Templated routes
+- **WHEN** a route file has a `routeTemplate` and two `templatedRoute` entries referring to it
+- **THEN** two routes are created from the template and started
 
 #### Scenario: Invalid route file
 - **WHEN** a route file cannot be parsed or a route cannot start

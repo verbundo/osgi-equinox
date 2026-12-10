@@ -1,0 +1,4 @@
+<orderError xmlns="http://example.com/order">
+  <code>ORDER_CANCELLED</code>
+  <message>Order ${xpath(/orderEvent/id/text())} was cancelled</message>
+</orderError>

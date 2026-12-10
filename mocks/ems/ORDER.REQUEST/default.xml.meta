@@ -1,0 +1,2 @@
+# default reply of ORDER.REQUEST: no rule in rules.json matched
+header.status=ERROR

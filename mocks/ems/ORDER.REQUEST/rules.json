@@ -1,0 +1,36 @@
+{
+  "namespaces": {
+    "o": "http://example.com/order",
+    "soap": "http://schemas.xmlsoap.org/soap/envelope/"
+  },
+  "rules": [
+    {
+      "description": "orders of customer 42",
+      "xpath": "/o:getOrders/o:customerId = '42'",
+      "reply": "orders-42.xml"
+    },
+    {
+      "description": "order status of a cancelled order, after 2 seconds",
+      "xpath": "/o:getOrderStatus[o:orderId = '1001']",
+      "reply": "order-cancelled.xml",
+      "delayMs": 2000
+    },
+    {
+      "description": "SOAP over JMS: createOrder with priority HIGH (attribute)",
+      "xpath": "/soap:Envelope/soap:Body/o:createOrder[@priority = 'HIGH']",
+      "reply": "order-created-express.xml"
+    },
+    {
+      "description": "SOAP over JMS: createOrder with an item from catalog v2 (prefix c for this rule only)",
+      "namespaces": {"c": "http://example.com/catalog/v2"},
+      "xpath": "/soap:Envelope/soap:Body/o:createOrder/o:item/c:sku = 'SKU-OUT'",
+      "reply": "order-rejected.xml",
+      "replyProperties": {"status": "ERROR"}
+    },
+    {
+      "description": "SOAP over JMS: any other createOrder",
+      "xpath": "/soap:Envelope/soap:Body/o:createOrder",
+      "reply": "order-created.xml"
+    }
+  ]
+}

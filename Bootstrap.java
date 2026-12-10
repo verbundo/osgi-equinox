@@ -76,7 +76,8 @@ public class Bootstrap {
     static final String LOCAL_PREFIX = "local.";
 
     /** A bundle from a Maven repository (group/artifact/version), or from a local file (local != null). */
-    record Entry(String file, String group, String artifact, String version, String local, String sha256, boolean wrap) {
+    record Entry(String file, String group, String artifact, String version, String local, String sha256, boolean wrap,
+                 String host) {
         String path() {
             return group.replace('.', '/') + "/" + artifact + "/" + version + "/" + artifact + "-" + version + ".jar";
         }
@@ -150,13 +151,15 @@ public class Bootstrap {
             String[] f = line.split("\\s+");
             boolean local = f.length >= 3 && f[1].startsWith("file:");
             String[] c = f.length >= 3 && !local ? f[1].split(":") : new String[0];
-            if ((!local && c.length != 3) || f[2].length() != 64 || f.length > 4 || (f.length == 4 && !f[3].equals("wrap"))) {
+            boolean wrap = f.length == 4 && (f[3].equals("wrap") || f[3].matches("wrap:[\\w.]+"));
+            if ((!local && c.length != 3) || f[2].length() != 64 || f.length > 4 || (f.length == 4 && !wrap)) {
                 throw new IOException("plugins.lock line " + n
-                        + ": expected '<file> <group:artifact:version> <sha256> [wrap]' or '<file> file:<path> <sha256> [wrap]'");
+                        + ": expected '<file> <group:artifact:version> <sha256> [wrap|wrap:<host>]' or '<file> file:<path> <sha256> [wrap|wrap:<host>]'");
             }
+            String host = wrap && f[3].startsWith("wrap:") ? f[3].substring(5) : null;
             out.add(local
-                    ? new Entry(f[0], null, null, null, f[1].substring(5), f[2].toLowerCase(), f.length == 4)
-                    : new Entry(f[0], c[0], c[1], c[2], null, f[2].toLowerCase(), f.length == 4));
+                    ? new Entry(f[0], null, null, null, f[1].substring(5), f[2].toLowerCase(), wrap, host)
+                    : new Entry(f[0], c[0], c[1], c[2], null, f[2].toLowerCase(), wrap, host));
         }
         return out;
     }
@@ -221,7 +224,7 @@ public class Bootstrap {
         }
         Path target = PLUGINS.resolve(e.file());
         if (e.wrap()) {
-            wrap(src, target, e.sourceName());
+            wrap(src, target, e.sourceName(), e.host());
         } else {
             Files.copy(src, target, StandardCopyOption.REPLACE_EXISTING);
         }
@@ -246,7 +249,7 @@ public class Bootstrap {
             }
             Path target = PLUGINS.resolve(e.file());
             if (e.wrap()) {
-                wrap(part, target, e.sourceName());
+                wrap(part, target, e.sourceName(), e.host());
             } else {
                 Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);
             }
@@ -292,8 +295,11 @@ public class Bootstrap {
      * Turns a plain jar into an OSGi bundle, like Karaf's wrap: exports every package in the jar and imports
      * every other referenced package with resolution:=optional. The symbolic name and version come from the
      * target file name (<name>_<version>.jar). Same rules as local.routes.deployer.JarWrapTransformer.
+     * With a host (wrap:<host> in plugins.lock) the bundle is a fragment of the bundle <host>: it shares the
+     * host's class loader, for jars that add classes to a package of the host (split packages), and exports
+     * only the packages the host does not.
      */
-    static void wrap(Path in, Path out, String originalName) throws Exception {
+    static void wrap(Path in, Path out, String originalName, String host) throws Exception {
         String base = out.getFileName().toString().replaceFirst("\\.jar$", "");
         int us = base.indexOf('_');
         String bsn = base.substring(0, us), version = base.substring(us + 1);
@@ -321,6 +327,11 @@ public class Bootstrap {
             }
             refs.removeAll(own);
             refs.removeIf(p -> p.startsWith("java.") || !p.matches("[a-z][\\w$]*(\\.[a-zA-Z_][\\w$]*)+"));
+            if (host != null) {
+                Set<String> hostPackages = hostPackages(host);
+                own.removeAll(hostPackages);
+                refs.removeAll(hostPackages);
+            }
 
             Manifest mf = new Manifest();
             Attributes at = mf.getMainAttributes();
@@ -329,6 +340,9 @@ public class Bootstrap {
             at.putValue("Bundle-SymbolicName", bsn);
             at.putValue("Bundle-Version", version);
             at.putValue("Bundle-Name", "Wrap of " + originalName);
+            if (host != null) {
+                at.putValue("Fragment-Host", host);
+            }
             at.putValue("Export-Package", String.join(",", own.stream().map(p -> p + ";version=\"" + version + "\"").toList()));
             if (!refs.isEmpty()) {
                 at.putValue("Import-Package", String.join(",", refs.stream().map(p -> p + ";resolution:=optional").toList()));
@@ -344,6 +358,27 @@ public class Bootstrap {
             }
         }
         Files.move(tmp, out, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    /** Packages exported by the bundle <host>_*.jar in plugins/ (it comes before its fragments in plugins.lock). */
+    static Set<String> hostPackages(String host) throws IOException {
+        Set<String> out = new TreeSet<>();
+        try (var files = Files.list(PLUGINS)) {
+            for (Path p : files.filter(f -> f.getFileName().toString().startsWith(host + "_")).toList()) {
+                try (JarFile jf = new JarFile(p.toFile())) {
+                    String exports = jf.getManifest() == null ? null : jf.getManifest().getMainAttributes().getValue("Export-Package");
+                    if (exports != null) {
+                        for (String part : exports.split(",(?=[a-zA-Z_])")) {
+                            out.add(part.split(";")[0].trim());
+                        }
+                    }
+                }
+            }
+        }
+        if (out.isEmpty()) {
+            throw new IOException("fragment host " + host + " not found in plugins/: list it before its fragments in plugins.lock");
+        }
+        return out;
     }
 
     // ---------------------------------------------------------------- build

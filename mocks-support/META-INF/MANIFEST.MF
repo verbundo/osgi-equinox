@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-SymbolicName: local.mocks
 Bundle-Version: 1.0.0
-Bundle-Name: Mock support for route files (shared HTTP server, mock/jdbcMock/recorder beans, shared JMS connections)
+Bundle-Name: Mock support for route files (shared HTTP server, mock/jdbcMock/jmsMock/emsQueues/recorder beans, shared JMS connections)
 Bundle-Activator: local.mocks.Activator
 Require-Capability: osgi.ee;filter:="(&(osgi.ee=JavaSE)(version>=25))"
 Export-Package: local.mocks;version="1.0.0"

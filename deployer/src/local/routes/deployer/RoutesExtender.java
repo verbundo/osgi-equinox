@@ -130,6 +130,9 @@ public class RoutesExtender extends BundleTracker<RoutesExtender.Deployment> {
                     try {
                         RoutesBuilder builder = loader.loadRoutesBuilder(resource);
                         c.addRoutes(builder);
+                        // routes created from a routeTemplate (templatedRoute in YAML/XML) are a
+                        // separate step, as in Camel's own routes loader
+                        c.addTemplatedRoutes(builder);
                     } finally {
                         ServiceHelper.stopService(loader);
                     }

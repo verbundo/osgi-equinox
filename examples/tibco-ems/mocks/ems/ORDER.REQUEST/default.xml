@@ -1,0 +1,4 @@
+<error xmlns="http://example.com/order">
+  <code>UNKNOWN_REQUEST</code>
+  <message>No mock reply for this ORDER.REQUEST message</message>
+</error>

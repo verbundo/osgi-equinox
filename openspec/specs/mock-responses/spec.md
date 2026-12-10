@@ -24,7 +24,7 @@ The `local.mocks` bundle SHALL run one HTTP server on `http.host:http.port` and 
 - **THEN** the server restarts on the new port and a warning says route files using it must be redeployed
 
 ### Requirement: Published beans
-The `local.mocks` bundle SHALL publish the beans `mock`, `jdbcMock` and `recorder` as OSGi services with the service properties `name` and `service.pid` set to the bean name, so routes can call them as `bean:<name>?method=<method>`.
+The `local.mocks` bundle SHALL publish the beans `mock`, `jdbcMock`, `jmsMock`, `emsQueues` and `recorder` as OSGi services with the service properties `name` and `service.pid` set to the bean name, so routes can call them as `bean:<name>?method=<method>`.
 
 #### Scenario: Bean called from a route
 - **WHEN** a route contains `to: bean:mock?method=respond`

@@ -45,6 +45,19 @@ final class MockFiles {
         return null;
     }
 
+    /** The file named by the key, exactly or with any extension; null if there is none (no default). */
+    static Path findExact(Path base, String key) throws IOException {
+        if (key.isEmpty()) {
+            return null;
+        }
+        Path baseAbs = base.toAbsolutePath().normalize();
+        Path exact = baseAbs.resolve(key).normalize();
+        if (!exact.startsWith(baseAbs)) {
+            return null;
+        }
+        return Files.isRegularFile(exact) ? exact : withAnyExtension(exact.getParent(), exact.getFileName().toString());
+    }
+
     private static Path withAnyExtension(Path dir, String name) throws IOException {
         if (dir == null || !Files.isDirectory(dir)) {
             return null;

@@ -24,6 +24,8 @@ import org.slf4j.LoggerFactory;
  *   #mockHttpServer  shared HTTP server: netty-http:http://0.0.0.0:{port}/path?nettySharedHttpServer=#mockHttpServer
  *   bean "mock"      answers with a response file              (MockResponder)
  *   bean "jdbcMock"  answers the mock JDBC driver per SQL      (JdbcMockResponder)
+ *   bean "jmsMock"   answers JMS requests / handles sent messages per rules.json/XPath (JmsMockResponder)
+ *   bean "emsQueues" makes a TIBCO EMS queue refuse sends, over HTTP              (EmsQueues)
  *   bean "recorder"  writes received requests to recordings/   (Recorder)
  * and, for each etc/local.jms-<name>.cfg, a shared JMS connection #<name> (JmsConnections).
  * Beans are found by route files through the OSGi service registry (service property name / service.pid).
@@ -45,16 +47,17 @@ public class Activator implements BundleActivator, ManagedService {
     @Override
     public void start(BundleContext context) {
         this.context = context;
-        Dictionary<String, Object> props = new Hashtable<>();
-        props.put(Constants.SERVICE_PID, MockSettings.PID);
-        // ConfigAdmin calls updated() with etc/local.mocks.cfg (or null) and that starts everything
-        configRegistration = context.registerService(ManagedService.class, this, props);
-
         // ConfigAdmin calls JmsConnections.updated() for every etc/local.jms-<name>.cfg
         jms = new JmsConnections(context);
         Dictionary<String, Object> jmsProps = new Hashtable<>();
         jmsProps.put(Constants.SERVICE_PID, JmsConnections.FACTORY_PID);
         jmsRegistration = context.registerService(ManagedServiceFactory.class, jms, jmsProps);
+
+        // ConfigAdmin calls updated() with etc/local.mocks.cfg (or null) and that starts everything;
+        // after jms exists, as publish() hands it to the emsQueues bean
+        Dictionary<String, Object> props = new Hashtable<>();
+        props.put(Constants.SERVICE_PID, MockSettings.PID);
+        configRegistration = context.registerService(ManagedService.class, this, props);
     }
 
     @Override
@@ -126,9 +129,12 @@ public class Activator implements BundleActivator, ManagedService {
         if (server != null) {
             register(NettySharedHttpServer.class.getName(), server, "mockHttpServer");
         }
-        register(MockResponder.class.getName(), new MockResponder(settings), "mock");
+        MockResponder mock = new MockResponder(settings);
+        register(MockResponder.class.getName(), mock, "mock");
+        register(JmsMockResponder.class.getName(), new JmsMockResponder(settings, mock), "jmsMock");
         register(JdbcMockResponder.class.getName(), new JdbcMockResponder(settings), "jdbcMock");
         register(Recorder.class.getName(), new Recorder(settings), "recorder");
+        register(EmsQueues.class.getName(), new EmsQueues(jms), "emsQueues");
     }
 
     private void register(String iface, Object service, String name) {

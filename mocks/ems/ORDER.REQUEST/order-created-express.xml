@@ -1,0 +1,8 @@
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/">
+  <soapenv:Body>
+    <createOrderResponse xmlns="http://example.com/order">
+      <orderId>2001</orderId>
+      <delivery>EXPRESS</delivery>
+    </createOrderResponse>
+  </soapenv:Body>
+</soapenv:Envelope>

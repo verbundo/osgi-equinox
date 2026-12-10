@@ -30,6 +30,8 @@ import org.springframework.jms.connection.UserCredentialsConnectionFactoryAdapte
  *   username = admin                                  optional: user and password for createConnection()
  *   password =
  *   sessionCacheSize = 10                             optional: JMS sessions kept open for reuse (default 10)
+ *   adminUser = admin                                 optional, TIBCO EMS: user and password for the admin API
+ *   adminPassword =                                   (EmsQueues); default: userName/userPassword or username/password
  *
  * All routes using #<name> share one JMS connection (Spring CachingConnectionFactory), which is opened again after
  * a failure. Editing the file replaces the connection; route files using it must then be re-deployed (touched).
@@ -40,7 +42,8 @@ public class JmsConnections implements ManagedServiceFactory {
     static final String FACTORY_PID = "local.jms";
     private static final Logger LOG = LoggerFactory.getLogger(JmsConnections.class);
     /** Keys that are not setters of the connection factory class. */
-    private static final Set<String> RESERVED = Set.of("name", "type", "username", "password", "sessionCacheSize");
+    private static final Set<String> RESERVED = Set.of("name", "type", "username", "password", "sessionCacheSize",
+            "adminUser", "adminPassword");
 
     private final BundleContext context;
     private final Map<String, Entry> entries = new HashMap<>();
@@ -49,12 +52,29 @@ public class JmsConnections implements ManagedServiceFactory {
         final String name;
         final CachingConnectionFactory factory;
         final ServiceRegistration<?> registration;
+        final Admin admin;
 
-        Entry(String name, CachingConnectionFactory factory, ServiceRegistration<?> registration) {
+        Entry(String name, CachingConnectionFactory factory, ServiceRegistration<?> registration, Admin admin) {
             this.name = name;
             this.factory = factory;
             this.registration = registration;
+            this.admin = admin;
         }
+    }
+
+    /** What the EMS admin API needs to connect to the server of a connection. */
+    record Admin(String serverUrl, String user, String password) {
+    }
+
+    /** The shared connection factory #name, or null. */
+    synchronized ConnectionFactory factory(String name) {
+        return entries.values().stream().filter(e -> e.name.equals(name)).map(e -> (ConnectionFactory) e.factory)
+                .findFirst().orElse(null);
+    }
+
+    /** Admin API settings of connection #name, or null if there is no such connection. */
+    synchronized Admin admin(String name) {
+        return entries.values().stream().filter(e -> e.name.equals(name)).map(e -> e.admin).findFirst().orElse(null);
     }
 
     JmsConnections(BundleContext context) {
@@ -111,7 +131,10 @@ public class JmsConnections implements ManagedServiceFactory {
             props.put("name", name);                 // #name lookups with a type
             props.put(Constants.SERVICE_PID, name);  // #name / bean:name lookups by Camel
             ServiceRegistration<?> reg = context.registerService(ConnectionFactory.class.getName(), shared, props);
-            entries.put(pid, new Entry(name, shared, reg));
+            Admin admin = new Admin(string(config, "serverUrl"),
+                    first(config, "adminUser", "userName", "username"),
+                    first(config, "adminPassword", "userPassword", "password"));
+            entries.put(pid, new Entry(name, shared, reg, admin));
             LOG.info("JMS connection #{} ready: {}", name, describe(config));
             check(name, shared);
         } catch (Exception e) {
@@ -200,6 +223,16 @@ public class JmsConnections implements ManagedServiceFactory {
             }
         }
         return "jms";
+    }
+
+    private static String first(Dictionary<String, ?> config, String... keys) {
+        for (String k : keys) {
+            String v = string(config, k);
+            if (v != null && !v.isEmpty()) {
+                return v;
+            }
+        }
+        return "";
     }
 
     private static String string(Dictionary<String, ?> config, String key) {

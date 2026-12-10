@@ -79,7 +79,8 @@ The operating system's proxy settings are used. To set a proxy explicitly:
    The checksum: `curl -s <repo>/<group path>/<artifact>/<version>/<artifact>-<version>.jar | sha256sum`.
    A vendor jar that is in no public repository (such as the TIBCO EMS client in
    `thirdparties/tibcoems`) gets `file:<path in the project>` instead of the coordinates. It is
-   skipped with a warning where the file is missing.
+   skipped with a warning where the file is missing. A jar that adds classes to a package of another bundle gets `wrap:<host>`
+   instead of `wrap`: it becomes a fragment of the bundle `<host>` (like the EMS admin API).
 2. For a new bundle, add it to `osgi.bundles` in `configuration/config.ini`.
 3. Run `java Bootstrap.java --prune` and start the container to check it resolves.
 

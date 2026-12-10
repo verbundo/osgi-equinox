@@ -1,0 +1,4 @@
+<error xmlns="http://example.com/customer">
+  <code>NOT_FOUND</code>
+  <message>Customer not found</message>
+</error>
