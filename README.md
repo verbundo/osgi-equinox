@@ -8,8 +8,8 @@ See [docs/samples/README.md](docs/samples/README.md) for how mocks work and for 
 
 - A **JDK 25** (a JRE is not enough: the bootstrap compiles the project's own bundles).
   On a machine without admin rights, unzip a JDK (for example Eclipse Temurin) into your user folder
-  and put its `bin` folder first in `PATH`. On Windows, `start.cmd` can instead use the variable
-  `EQUINOX_JAVA_HOME` (the JDK folder), which leaves an older Java in `PATH` for BW alone.
+  and put its `bin` folder first in `PATH`. Or set the variable `EQUINOX_JAVA_HOME` to the JDK folder:
+  `start.cmd` and `start.sh` then use that JDK, which leaves an older Java in `PATH` for BW alone.
 - Access to Maven Central or to a company mirror of it, the first time only.
 
 ## Setup after cloning
@@ -36,6 +36,8 @@ Jars already present with the right checksum are not downloaded again, so runnin
 ./start.sh        # foreground, with a console
 ./start.sh -d     # detached; ./stop.sh stops it
 ```
+
+With `EQUINOX_JAVA_HOME` set, run the bootstrap as `"$EQUINOX_JAVA_HOME/bin/java" Bootstrap.java`.
 
 On Windows (no WSL or admin rights needed):
 
