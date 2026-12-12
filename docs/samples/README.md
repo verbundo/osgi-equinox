@@ -7,6 +7,7 @@ Samples for mocking the backends of TIBCO BW processes with Camel YAML routes ru
 | [rest.md](rest.md) | REST/JSON over HTTP | tested |
 | [http-soap.md](http-soap.md) | SOAP over HTTP | tested |
 | [http-xml.md](http-xml.md) | XML over HTTP (BW Send HTTP Request): response chosen by XPath rules, headers and query parameters, one folder per URL path | tested with curl; not yet with BW |
+| [http-swift.md](http-swift.md) | Plain text over HTTP (SWIFT messages), 204 No Content; response chosen with Groovy expressions | tested with curl; not yet with BW |
 | [soap-invoke.md](soap-invoke.md) | SOAP services called by BW: many services in one route, SOAP 1.1 and 1.2, per-value and echoed responses, one-way operations | tested |
 | [soap-faults.md](soap-faults.md) | SOAP error cases: declared and undeclared faults, HTTP errors, timeouts, invalid responses | tested with curl; BW side not tested |
 | [jdbc.md](jdbc.md) | Database (through the mock JDBC driver): setup and reference | tested |
@@ -73,6 +74,39 @@ Always give a `Content-Type` (`-H 'Content-Type: text/xml'`, `application/json`,
 `curl -d` without one sends `application/x-www-form-urlencoded`, and when the body is not form data
 (XML, JSON, plain text) the HTTP server closes the connection without an answer (`curl: (52) Empty
 reply from server`). BW and other real clients always send a content type.
+
+### Expression languages
+
+Routes can use the Camel languages `simple`, `xpath`, `jsonpath` and `groovy`. Use Simple for short
+checks (`${bodyAs(String)} contains '###ERROR###'`). Use Groovy when you need regexes, numbers or
+several statements. [http-swift.md](http-swift.md) is a complete sample.
+
+Over HTTP the body arrives as a stream. Convert it to a String first, or Groovy fails with
+"No signature of method: ...StreamCache.contains()". With the String, a Groovy expression can use
+`body`, `headers`, `request` and `exchange`:
+
+```yaml
+      steps:
+        - convertBodyTo: java.lang.String
+        # a value from the message: field :20: of a SWIFT message
+        - setHeader:
+            name: SwiftRef
+            groovy: "def m = (body =~ /(?m)^:20:(.*)$/); m.find() ? m.group(1).trim() : 'none'"
+        # several statements
+        - script:
+            groovy: |
+              def amount = (request.body =~ /:32A:\d{6}([A-Z]{3})([\d,]+)/)
+              if (amount.find()) {
+                exchange.message.setHeader('Currency', amount.group(1))
+                exchange.message.setHeader('Amount', new BigDecimal(amount.group(2).replace(',', '.')))
+              }
+        # a condition
+        - choice:
+            when:
+              - groovy: "body.contains('###ERROR###') || (headers.Amount ?: 0) > 10000"
+                steps:
+                  - setHeader: {name: MockKey, constant: error}
+```
 
 ### Recordings
 

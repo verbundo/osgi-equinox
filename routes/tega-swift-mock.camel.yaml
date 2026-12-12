@@ -1,0 +1,33 @@
+# TEGA SWIFT mock: accepts a SWIFT message (plain text) and answers 204 No Content.
+# The response file is chosen with Groovy expressions on the message:
+#   POST http://localhost:8181/tega/swift
+#     message containing ###ERROR###  ->  mocks/tega/swift/error.txt    (+ .meta: status=500)
+#     MT103 (block {2:I103...})       ->  mocks/tega/swift/MT103.txt    if present, else:
+#     anything else                   ->  mocks/tega/swift/default.txt  (+ .meta: status=204)
+# Every message is recorded in recordings/tega-swift-mock/.
+- route:
+    id: tega-swift-mock
+    from:
+      uri: netty-http:http://0.0.0.0:8181/tega/swift
+      parameters:
+        nettySharedHttpServer: "#mockHttpServer"
+      steps:
+        - to: bean:recorder?method=record
+        # the HTTP body is a stream: Groovy needs it as a String
+        - convertBodyTo: java.lang.String
+        # message type from the application header block, e.g. {2:I103BANKDEFFXXXXN} -> 103
+        - setHeader:
+            name: SwiftType
+            groovy: "def m = (body =~ /\\{2:[IO](\\d{3})/); m.find() ? m.group(1) : ''"
+        # transaction reference, field :20:
+        - setHeader:
+            name: SwiftRef
+            groovy: "def m = (body =~ /(?m)^:20:(.*)$/); m.find() ? m.group(1).trim() : ''"
+        - log: "SWIFT MT${header.SwiftType} ref ${header.SwiftRef}"
+        - setHeader:
+            name: MockDir
+            constant: tega/swift
+        - setHeader:
+            name: MockKey
+            groovy: "body.contains('###ERROR###') ? 'error' : (headers.SwiftType ? 'MT' + headers.SwiftType : 'default')"
+        - to: bean:mock?method=respond

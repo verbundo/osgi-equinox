@@ -30,6 +30,7 @@ camel-direct_4.18.4.jar                                          org.apache.came
 camel-directvm_4.18.4.jar                                        org.apache.camel.karaf:camel-directvm:4.18.4                   d2bce7f3afa08b6429759b3f5893cd923fb56659ea3dcaaebafc63e6f1043b13
 camel-dsl-support_4.18.4.jar                                     org.apache.camel.karaf:camel-dsl-support:4.18.4                0d0cc138af10e2c5fb68e243d7557b7ad4f403f9a6ee6178284bb33762e07850
 camel-file_4.18.4.jar                                            org.apache.camel.karaf:camel-file:4.18.4                       90df5e3eb72ae761975dfa2cbeebf33bcea046b0c83a5a226028275df3a6823e
+camel-groovy_4.18.4.jar                                          org.apache.camel.karaf:camel-groovy:4.18.4                     ac42324f0cbf5a9d8f079551a3ba55e2b576528504df6562b419344707547969
 camel-health_4.18.4.jar                                          org.apache.camel.karaf:camel-health:4.18.4                     df05a736f538c250d379aae1b520174b0da43d06c209ad3c75dfec5271ca2677
 camel-http-base_4.18.4.jar                                       org.apache.camel.karaf:camel-http-base:4.18.4                  fd28eeea726535bb75417abada8ae89b8dd616b6b0a64eaa9d8e4346d9f8f8e8
 camel-jdbc_4.18.4.jar                                            org.apache.camel.karaf:camel-jdbc:4.18.4                       5ffc601724c6d7faa6f3437371579ef0fd5da0610c3c46062c13318fffb6c1e2
@@ -77,6 +78,7 @@ io.netty.resolver_4.2.12.Final.jar                               io.netty:netty-
 io.netty.transport-classes-epoll_4.2.12.Final.jar                io.netty:netty-transport-classes-epoll:4.2.12.Final            f4580cd2164d11f3c358fe7b485d75a99c2541b76cd122e8fb0e849d0a1220d5
 io.netty.transport-native-unix-common_4.2.12.Final.jar           io.netty:netty-transport-native-unix-common:4.2.12.Final       18ab01d6ba0f44bb2a4393020a30f3a1f53998ea0c6e29d5076b6b652d4c9023
 io.netty.transport_4.2.12.Final.jar                              io.netty:netty-transport:4.2.12.Final                          5add99236edf95d005d429bc0cb9748678749b5b01fd69557aa7f63b6232fea8
+groovy_4.0.32.jar                                                org.apache.groovy:groovy:4.0.32                                d77815c8f31d503bc50129f28892e60b64e339b490f7babf9df70848ce465698
 jakarta.activation-api_2.1.4.jar                                 jakarta.activation:jakarta.activation-api:2.1.4                c9db52100ce6c8aac95cc39075f95720d2e561b11f8051b81c121ad4effd7004
 jakarta.jms-api_3.1.0.jar                                        jakarta.jms:jakarta.jms-api:3.1.0                              6605e08075ab389c359451c7854808cf4b1575e1ea6317e534e9d4df088096df
 jakarta.xml.bind-api_4.0.5.jar                                   jakarta.xml.bind:jakarta.xml.bind-api:4.0.5                    5e489b6c874c4119e003ff1403db523ee3a8959ec499f3de29e77245efccf216
