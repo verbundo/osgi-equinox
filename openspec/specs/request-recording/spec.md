@@ -10,11 +10,11 @@ The `recorder` bean's `record` method SHALL write the current message to `<recor
 
 #### Scenario: Record an HTTP request
 - **WHEN** the `rest-mock` route calls `bean:recorder?method=record` for a request
-- **THEN** a new file appears in `recordings/rest-mock/`
+- **THEN** a new file appears in `var/recordings/rest-mock/`
 
 #### Scenario: Custom folder
 - **WHEN** the route sets `MockRecordDir` to `crm/customers` before recording
-- **THEN** the file is written to `recordings/crm/customers/`
+- **THEN** the file is written to `var/recordings/crm/customers/`
 
 ### Requirement: Recording content
 The file SHALL contain `# route:`, `# endpoint:` and `# time:` lines, then the message headers sorted by name as `Name: value` with line breaks escaped, then an empty line, then the body unchanged. Headers with null values and headers starting with `CamelNetty`, `CamelJms` or `Mock` SHALL be left out.

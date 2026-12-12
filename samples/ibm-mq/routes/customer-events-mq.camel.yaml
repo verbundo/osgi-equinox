@@ -1,0 +1,25 @@
+# Every message BW puts to CUSTOMER.EVENTS  ->  var/recordings/customer-events-mq/
+- beans:
+    - name: mqRaw
+      type: com.ibm.mq.jakarta.jms.MQConnectionFactory
+      properties:
+        hostName: "{{mq.host}}"
+        port: "{{mq.port}}"
+        queueManager: "{{mq.queueManager}}"
+        channel: "{{mq.channel}}"
+        transportType: 1          # client mode
+    - name: mq
+      type: org.springframework.jms.connection.UserCredentialsConnectionFactoryAdapter
+      properties:
+        targetConnectionFactory: "#bean:mqRaw"
+        username: "{{mq.user}}"
+        password: "{{mq.password}}"
+- route:
+    id: customer-events-mq
+    from:
+      uri: jms:queue:CUSTOMER.EVENTS
+      parameters:
+        connectionFactory: "#mq"
+        disableReplyTo: true      # never answer, even if BW sets a ReplyToQ
+      steps:
+        - to: bean:recorder?method=record

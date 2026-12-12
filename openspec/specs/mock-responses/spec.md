@@ -6,7 +6,7 @@ Answer requests from the system under test (BW processes calling REST, SOAP over
 ## Requirements
 
 ### Requirement: Mock settings
-The `local.mocks` bundle SHALL read PID `local.mocks` (`etc/local.mocks.cfg`) with `http.host` (default `0.0.0.0`), `http.port` (default `8181`), `mocks.dir` (default `mocks`) and `recordings.dir` (default `recordings`). Relative paths SHALL be relative to the Equinox folder.
+The `local.mocks` bundle SHALL read PID `local.mocks` (`etc/local.mocks.cfg`) with `http.host` (default `0.0.0.0`), `http.port` (default `8181`), `mocks.dir` (default `mocks`) and `recordings.dir` (default `var/recordings`). Relative paths SHALL be relative to the Equinox folder.
 
 #### Scenario: Folder change
 - **WHEN** `mocks.dir` is changed in `etc/local.mocks.cfg`

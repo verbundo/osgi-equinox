@@ -2,12 +2,21 @@
 plugins/
 
 # Runtime state
-equinox.out
-equinox.pid
+# Runtime output: equinox.out, equinox.pid, recordings/, logs/
+var/
 configuration/*
 !configuration/config.ini
-recordings/*
-!recordings/.gitkeep
+
+# Features chosen on this machine, and the files Bootstrap copies for them from samples/
+# (shared mocks belong in samples/, see samples/features.properties). Only the starter mock is in git.
+bootstrap.properties
+routes/*
+!routes/hello-mock.camel.yaml
+mocks/*
+!mocks/hello/
+# Route settings and JMS connections differ per machine: they come from samples/*/etc/
+etc/camel.routes.*.cfg
+etc/local.jms-*.cfg
 
 # Build output
 **/target/

@@ -12,7 +12,7 @@ public final class MockSettings {
     volatile String httpHost = "0.0.0.0";
     volatile int httpPort = 8181;
     volatile Path mocksDir = Paths.get("mocks");
-    volatile Path recordingsDir = Paths.get("recordings");
+    volatile Path recordingsDir = Paths.get("var/recordings");
 
     void update(Dictionary<String, ?> cfg) {
         if (cfg == null) {

@@ -1,4 +1,0 @@
-<o:error xmlns:o="http://example.com/order">
-  <o:code>CUSTOMER_NOT_FOUND</o:code>
-  <o:message>Customer does not exist</o:message>
-</o:error>

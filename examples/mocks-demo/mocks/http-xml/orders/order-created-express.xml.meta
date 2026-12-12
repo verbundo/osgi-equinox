@@ -1,4 +1,0 @@
-# 201 Created; ${...} takes values from the request
-status=201
-template=true
-header.Location=/xml/orders/5002

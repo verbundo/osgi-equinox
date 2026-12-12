@@ -40,7 +40,7 @@ import org.xml.sax.InputSource;
  * Method respond also answers HTTP requests (e.g. XML posted by BW's Send HTTP Request): conditions
  * "properties" then match HTTP headers and query parameters, "replyProperties" become response headers,
  * the reply file's .meta gives the HTTP status, and "noReply" has no effect. See
- * docs/samples/http-xml.md.
+ * samples/http-xml/README.md.
  *
  * MockDir (relative to mocks.dir) is the queue's folder, e.g. ems/CUSTOMER.REQUEST. Its rules.json
  * (read on every request; optional) holds an array of rules, or {"namespaces": {...}, "rules": [...]}:

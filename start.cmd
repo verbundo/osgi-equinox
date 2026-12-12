@@ -4,9 +4,13 @@ rem        start.cmd -d     run detached (no window); connect with: ssh -p 2222 
 rem Java: the java in PATH, or set EQUINOX_JAVA_HOME to a JDK 25 folder (for example an unzipped Temurin JDK).
 setlocal
 cd /d "%~dp0"
-set "PIDFILE=equinox.pid"
+set "PIDFILE=var\equinox.pid"
 rem The SSH console keeps its host key and authorized_keys here (not in git)
 if not exist configuration\ssh mkdir configuration\ssh
+rem Runtime output (not in git): equinox.out, equinox.pid, recordings\, logs\
+if not exist var\logs mkdir var\logs
+rem The IBM MQ client writes its log to the current folder unless told otherwise
+set "SYSPROPS=-Dcom.ibm.msg.client.commonservices.log.outputName=var/logs/mqjms.log"
 if defined EQUINOX_JAVA_HOME set "PATH=%EQUINOX_JAVA_HOME%\bin;%PATH%"
 
 set "LAUNCHER="
@@ -30,7 +34,7 @@ if %JMAJOR% LSS 25 (
 )
 
 if /i not "%~1"=="-d" (
-  java -jar "%LAUNCHER%" -configuration configuration -console %*
+  java %SYSPROPS% -jar "%LAUNCHER%" -configuration configuration -console %*
   exit /b
 )
 
@@ -52,9 +56,9 @@ set "EXTRA=%EXTRA% %1"
 goto args
 :started
 
-rem A hidden cmd.exe runs java with its output in equinox.out; its pid goes to equinox.pid, and
+rem A hidden cmd.exe runs java with its output in var\equinox.out; its pid goes to var\equinox.pid, and
 rem stop.cmd ends it with its child java. --nointeractive: no shell on stdin, so Gogo does not stop the framework.
-set "EQ_ARGS=/d /c java -Dgosh.args=--nointeractive -jar %LAUNCHER% -configuration configuration%EXTRA% < NUL > equinox.out 2>&1"
+set "EQ_ARGS=/d /c java %SYSPROPS% -Dgosh.args=--nointeractive -jar %LAUNCHER% -configuration configuration%EXTRA% < NUL > var\equinox.out 2>&1"
 set "PID="
 for /f %%p in ('powershell -NoProfile -NonInteractive -Command "(Start-Process -FilePath $env:ComSpec -ArgumentList $env:EQ_ARGS -WorkingDirectory $PWD -WindowStyle Hidden -PassThru).Id"') do set "PID=%%p"
 if not defined PID (
@@ -62,7 +66,7 @@ if not defined PID (
   exit /b 1
 )
 >"%PIDFILE%" echo %PID%
-echo Equinox started (pid %PID%), output in equinox.out
+echo Equinox started (pid %PID%), output in var\equinox.out
 echo Connect: ssh -p 2222 localhost
 exit /b 0
 

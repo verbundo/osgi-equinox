@@ -1,0 +1,20 @@
+# Starter mock: copy this file to begin your own, or enable a sample from samples/ (see samples/README.md).
+#   GET http://localhost:8181/hello/world  ->  mocks/hello/world.json
+#   GET http://localhost:8181/hello/<any>  ->  mocks/hello/default.json (status 404, see default.json.meta)
+# Every request is recorded in var/recordings/hello-mock/.
+- route:
+    id: hello-mock
+    from:
+      uri: netty-http:http://0.0.0.0:8181/hello
+      parameters:
+        matchOnUriPrefix: true
+        nettySharedHttpServer: "#mockHttpServer"
+      steps:
+        - to: bean:recorder?method=record
+        - setHeader:
+            name: MockDir
+            constant: hello
+        - setHeader:
+            name: MockKey
+            simple: "${header.CamelHttpPath}"
+        - to: bean:mock?method=respond

@@ -2,7 +2,7 @@
 
 An Equinox OSGi container with Apache Camel for mocking the backends that TIBCO BW processes call
 in unit tests: REST and SOAP over HTTP, JDBC (through a mock JDBC driver), JMS and IBM MQ.
-See [docs/samples/README.md](docs/samples/README.md) for how mocks work and for samples.
+See [samples/README.md](samples/README.md) for how mocks work and for samples, one folder each.
 
 ## Requirements
 
@@ -29,12 +29,23 @@ It:
 - builds `plugins/local.routes.deployer_1.0.0.jar` and `plugins/local.mocks_1.0.0.jar`, and builds
   `jdbc-mock-driver/dist/jdbc-mock-driver.jar` for BW.
 
+- creates `bootstrap.properties`, where you choose the **features** to install: `rest`, `soap`, `xml`,
+  `swift`, `jdbc`, `ems`, `mq`. Their routes and response files are copied from `samples/` into
+  `routes/`, `mocks/` and `etc/`. See [Features](samples/README.md#features).
+
 Jars already present with the right checksum are not downloaded again, so running it again after a
 `git pull` only fetches what changed. Then start the container:
 
 ```sh
 ./start.sh        # foreground, with a console
 ./start.sh -d     # detached; ./stop.sh stops it
+```
+
+Check that it answers: `curl http://localhost:8181/hello/world` returns `{"greeting": "Hello, world!"}`
+from the starter mock in `routes/hello-mock.camel.yaml`. To switch on more mocks, choose features:
+
+```sh
+java Bootstrap.java features --features rest,soap   # or edit bootstrap.properties, then: java Bootstrap.java features
 ```
 
 With `EQUINOX_JAVA_HOME` set, run the bootstrap as `"$EQUINOX_JAVA_HOME/bin/java" Bootstrap.java`.
@@ -48,7 +59,7 @@ start.cmd -d      &rem detached, without a window; stop.cmd stops it
 ```
 
 With `EQUINOX_JAVA_HOME` set, run the bootstrap as `"%EQUINOX_JAVA_HOME%\bin\java" Bootstrap.java`.
-`start.cmd -d` runs Java in a hidden window and writes its output to `equinox.out`. `stop.cmd`
+`start.cmd -d` runs Java in a hidden window and writes its output to `var\equinox.out`. `stop.cmd`
 ends the process at once: Windows has no polite stop signal for a process without a window. That is
 harmless here; for a clean stop, type `shutdown` in the SSH console instead.
 
@@ -56,6 +67,7 @@ harmless here; for a clean stop, type `shutdown` in the SSH console instead.
 
 | Command | What it does |
 |---|---|
+| `java Bootstrap.java features` | list the features; install the chosen ones and remove the others (`--features a,b` to choose) |
 | `java Bootstrap.java download` | only download the bundles |
 | `java Bootstrap.java build` | only build the local bundles and the JDBC driver, after changing their source |
 | `java Bootstrap.java check` | list missing or changed jars, and jars not in `plugins.lock`; exit code 1 if any |
@@ -69,6 +81,8 @@ Options:
   `BOOTSTRAP_REPO_PASSWORD` set, the requests use basic authentication.
 - `--prune`: delete jars in `plugins/` that `plugins.lock` no longer lists, after an upgrade.
 - `--force`: download everything again.
+- `--features <a,b>`: the features to install, saved in `bootstrap.properties`.
+- `--overwrite`: replace the copies of feature files that you changed in `routes/` and `mocks/`.
 
 The operating system's proxy settings are used. To set a proxy explicitly:
 `java -Dhttps.proxyHost=proxy.example.com -Dhttps.proxyPort=8080 Bootstrap.java`.
@@ -94,20 +108,20 @@ The operating system's proxy settings are used. To set a proxy explicitly:
 | `start.sh`, `stop.sh`, `start.cmd`, `stop.cmd` | start and stop the container (Linux/macOS, Windows) |
 | `configuration/config.ini` | Equinox configuration: bundles, SSH console, FileInstall |
 | `etc/` | bundle configuration (ConfigAdmin `.cfg` files) |
-| `routes/` | Camel route files that are deployed at start |
-| `mocks/` | response files and JDBC mock definitions |
+| `routes/`, `mocks/` | Camel route files (deployed at start, and again whenever they change) and response files: only the starter mock `hello-mock` is in git, the rest are copies of features |
+| `samples/` | one folder per sample: documentation plus its `routes/`, `mocks/` and `etc/` files; `samples/features.properties` groups them into features |
 | `deployer/`, `mocks-support/`, `jdbc-mock-driver/` | source of the project's own bundles and of the JDBC driver |
 | `docker/ibm-mq/` | a local IBM MQ for testing MQ activities |
-| `docs/`, `examples/`, `openspec/` | documentation, examples, specifications |
+| `openspec/` | specifications |
 
-Not in git: `plugins/`, runtime state (`configuration/` except `config.ini`, `recordings/`,
-`equinox.out`, `equinox.pid`), build output and the MQ passwords in `docker/ibm-mq/secrets/`.
+Not in git: `plugins/`, `bootstrap.properties` and the feature copies in `routes/`, `mocks/` and `etc/`, runtime state (`configuration/` except `config.ini`, and everything in `var/`:
+`equinox.out`, `equinox.pid`, `recordings/`, `logs/`), settings that differ per machine (`etc/local.jms-*.cfg`, `etc/camel.routes.*.cfg`), build output and the MQ passwords in `docker/ibm-mq/secrets/`.
 The SSH console needs your public key in `configuration/ssh/authorized_keys` on each machine.
 It accepts **RSA keys only** (`ssh-keygen -t rsa -b 4096`), with no password login. One line it
 cannot read, such as an `ssh-ed25519` key or a file saved as UTF-16 by PowerShell, makes it reject the
 whole file. The file is read at every login, so no restart is needed after editing it.
 If you also have an `ed25519` key, ssh may offer it first and the console then drops the connection
-("EdDSA provider not supported" in `equinox.out`). Offer only the RSA key:
+("EdDSA provider not supported" in `var/equinox.out`). Offer only the RSA key:
 `ssh -o IdentitiesOnly=yes -i ~/.ssh/id_rsa -p 2222 localhost`, or put this in `~/.ssh/config`
 (`%USERPROFILE%\.ssh\config` on Windows) and connect with `ssh equinox`:
 

@@ -13,26 +13,26 @@ Run a local Equinox OSGi container with Apache Camel that hosts mock backends fo
 - **THEN** Equinox starts with `-configuration configuration -console` and the `osgi>` prompt accepts Gogo commands
 
 ### Requirement: Detached start
-`start.sh -d` SHALL start Equinox in the background without reading stdin, write its process id to `equinox.pid` and its output to `equinox.out`. It SHALL refuse to start a second instance while the process in `equinox.pid` is running.
+`start.sh -d` SHALL start Equinox in the background without reading stdin, write its process id to `var/equinox.pid` and its output to `var/equinox.out`. It SHALL refuse to start a second instance while the process in `var/equinox.pid` is running.
 
 #### Scenario: Start detached
 - **WHEN** the user runs `./start.sh -d` and no instance is running
-- **THEN** Equinox runs in the background with `gosh.args=--nointeractive`, `equinox.pid` holds its process id, and the script prints how to connect
+- **THEN** Equinox runs in the background with `gosh.args=--nointeractive`, `var/equinox.pid` holds its process id, and the script prints how to connect
 
 #### Scenario: Already running
-- **WHEN** the user runs `./start.sh -d` while the process in `equinox.pid` is alive
+- **WHEN** the user runs `./start.sh -d` while the process in `var/equinox.pid` is alive
 - **THEN** the script prints that Equinox is already running and exits with status 1
 
 ### Requirement: Stop
-`stop.sh` SHALL stop the instance in `equinox.pid` with SIGTERM, wait up to 30 seconds, then kill it with SIGKILL, and remove `equinox.pid`.
+`stop.sh` SHALL stop the instance in `var/equinox.pid` with SIGTERM, wait up to 30 seconds, then kill it with SIGKILL, and remove `var/equinox.pid`.
 
 #### Scenario: Normal stop
 - **WHEN** the user runs `./stop.sh` and Equinox exits within 30 seconds
-- **THEN** the script prints "Equinox stopped" and removes `equinox.pid`
+- **THEN** the script prints "Equinox stopped" and removes `var/equinox.pid`
 
 #### Scenario: Not running
 - **WHEN** the user runs `./stop.sh` and no instance is running
-- **THEN** the script prints "Equinox is not running", removes a stale `equinox.pid` and exits with status 1
+- **THEN** the script prints "Equinox is not running", removes a stale `var/equinox.pid` and exits with status 1
 
 ### Requirement: SSH console
 The container SHALL offer the Gogo console over SSH on `localhost:2222`, authenticating only with public keys listed in `configuration/ssh/authorized_keys`, with its host key kept in `configuration/ssh/hostkey.ser`.

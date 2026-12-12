@@ -1,0 +1,20 @@
+# REST mock: response chosen by HTTP method + path.
+#   GET http://localhost:8181/api/customers/42  ->  mocks/http/GET/api/customers/42.json
+#   no exact file                               ->  nearest default.* (e.g. mocks/http/GET/api/customers/default.json)
+# Every request is recorded in var/recordings/rest-mock/.
+- route:
+    id: rest-mock
+    from:
+      uri: netty-http:http://0.0.0.0:8181/api
+      parameters:
+        matchOnUriPrefix: true
+        nettySharedHttpServer: "#mockHttpServer"
+      steps:
+        - to: bean:recorder?method=record
+        - setHeader:
+            name: MockDir
+            constant: http
+        - setHeader:
+            name: MockKey
+            simple: "${header.CamelHttpMethod}/api${header.CamelHttpPath}"
+        - to: bean:mock?method=respond

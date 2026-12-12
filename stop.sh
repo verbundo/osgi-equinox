@@ -1,6 +1,6 @@
 #!/bin/sh
 cd "$(dirname "$0")" || exit 1
-PIDFILE=equinox.pid
+PIDFILE=var/equinox.pid
 if [ ! -f "$PIDFILE" ] || ! kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
   echo "Equinox is not running"; rm -f "$PIDFILE"; exit 1
 fi

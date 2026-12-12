@@ -1,8 +1,0 @@
-<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cus="http://example.com/customer">
-  <soapenv:Body>
-    <cus:getCustomerResponse>
-      <cus:id>42</cus:id>
-      <cus:name>John Smith</cus:name>
-    </cus:getCustomerResponse>
-  </soapenv:Body>
-</soapenv:Envelope>

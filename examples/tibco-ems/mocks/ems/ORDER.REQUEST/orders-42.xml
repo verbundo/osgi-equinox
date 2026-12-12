@@ -1,4 +1,0 @@
-<getOrdersResponse xmlns="http://example.com/order">
-  <order><id>1000</id><status>SHIPPED</status></order>
-  <order><id>1001</id><status>CANCELLED</status></order>
-</getOrdersResponse>

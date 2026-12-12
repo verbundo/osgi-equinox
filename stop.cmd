@@ -2,7 +2,7 @@
 rem Stops Equinox started with "start.cmd -d".
 setlocal
 cd /d "%~dp0"
-set "PIDFILE=equinox.pid"
+set "PIDFILE=var\equinox.pid"
 if not exist "%PIDFILE%" goto notrunning
 set /p PID=<"%PIDFILE%"
 tasklist /fi "PID eq %PID%" /fi "IMAGENAME eq cmd.exe" /nh 2>nul | find " %PID% " >nul || goto notrunning

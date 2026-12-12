@@ -9,9 +9,13 @@ if [ -n "$EQUINOX_JAVA_HOME" ]; then
 fi
 LAUNCHER=$(ls plugins/org.eclipse.equinox.launcher_*.jar 2>/dev/null | sort | tail -n 1)
 [ -n "$LAUNCHER" ] || { echo "No Equinox launcher in plugins/: run 'java Bootstrap.java' first"; exit 1; }
-PIDFILE=equinox.pid
+PIDFILE=var/equinox.pid
 # The SSH console keeps its host key and authorized_keys here (not in git)
 mkdir -p configuration/ssh
+# Runtime output (not in git): equinox.out, equinox.pid, recordings/, logs/
+mkdir -p var/logs
+# The IBM MQ client writes its log to the current folder unless told otherwise
+SYSPROPS="-Dcom.ibm.msg.client.commonservices.log.outputName=var/logs/mqjms.log"
 
 # Java 25 or newer: "java -fullversion" prints: openjdk full version "25.0.1+8-LTS"
 JV=$(java -fullversion 2>&1 | sed -n 's/.*"\(.*\)".*/\1/p')
@@ -28,10 +32,10 @@ if [ "$1" = "-d" ]; then
     echo "Equinox already running (pid $(cat "$PIDFILE"))"; exit 1
   fi
   # --nointeractive: no shell on stdin (closed when detached), so Gogo does not stop the framework
-  nohup java -Dgosh.args=--nointeractive -jar "$LAUNCHER" -configuration configuration "$@" < /dev/null > equinox.out 2>&1 &
+  nohup java $SYSPROPS -Dgosh.args=--nointeractive -jar "$LAUNCHER" -configuration configuration "$@" < /dev/null > var/equinox.out 2>&1 &
   echo $! > "$PIDFILE"
-  echo "Equinox started (pid $!), output in equinox.out"
+  echo "Equinox started (pid $!), output in var/equinox.out"
   echo "Connect: ssh -p 2222 localhost"
 else
-  exec java -jar "$LAUNCHER" -configuration configuration -console "$@"
+  exec java $SYSPROPS -jar "$LAUNCHER" -configuration configuration -console "$@"
 fi

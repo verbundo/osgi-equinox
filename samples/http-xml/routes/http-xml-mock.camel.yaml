@@ -1,0 +1,19 @@
+# XML over HTTP mock: the response is chosen by rules on the request content (XPath), headers and
+# query parameters. Each path has its own folder with a rules.json and the response files:
+#   POST http://localhost:8181/xml/orders     ->  mocks/http-xml/orders/rules.json
+#   POST http://localhost:8181/xml/customers  ->  mocks/http-xml/customers/rules.json
+# No rule matches: mocks/http-xml/<path>/default.* . Add an endpoint by adding a folder.
+# Every request is recorded in var/recordings/http-xml-mock/.
+- route:
+    id: http-xml-mock
+    from:
+      uri: netty-http:http://0.0.0.0:8181/xml
+      parameters:
+        matchOnUriPrefix: true                 # everything under /xml
+        nettySharedHttpServer: "#mockHttpServer"
+      steps:
+        - to: bean:recorder?method=record
+        - setHeader:
+            name: MockDir
+            simple: "http-xml${header.CamelHttpPath.replaceAll('[.][.]+', '')}"
+        - to: bean:jmsMock?method=respond

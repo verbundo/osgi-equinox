@@ -1,0 +1,60 @@
+# SOAP mock for any number of services: one folder per service endpoint, one file per operation.
+#   POST http://localhost:8181/services/CustomerService   operation getCustomer
+#     -> mocks/soap/services/CustomerService/getCustomer.xml
+# The operation is taken from (first that is present):
+#   1. the SOAPAction header (SOAP 1.1), the part after the last / # or :
+#   2. the action parameter of the Content-Type (SOAP 1.2): application/soap+xml; action="..."
+#   3. the name of the first element in the SOAP Body
+# Every request is recorded in var/recordings/soap-services/.
+- route:
+    id: soap-services
+    from:
+      uri: netty-http:http://0.0.0.0:8181/services
+      parameters:
+        matchOnUriPrefix: true
+        nettySharedHttpServer: "#mockHttpServer"
+      steps:
+        - to: bean:recorder?method=record
+        - setHeader:
+            name: MockDir
+            constant: soap
+        - setHeader:
+            name: SoapOperation
+            simple: "${header.SOAPAction}"
+        - choice:
+            when:
+              - simple: "${header.SoapOperation} == null || ${header.SoapOperation} == '' || ${header.SoapOperation} == '\"\"'"
+                steps:
+                  - setHeader:
+                      name: SoapOperation
+                      simple: "${header.Content-Type.replaceAll('^(?:.*;\\s*action=\"?([^\";]*)\"?.*|.*)$', '$1')}"
+        - choice:
+            when:
+              - simple: "${header.SoapOperation} == null || ${header.SoapOperation} == ''"
+                steps:
+                  - setHeader:
+                      name: SoapOperation
+                      xpath:
+                        expression: "local-name(/*[local-name()='Envelope']/*[local-name()='Body']/*[1])"
+                        resultType: java.lang.String
+        - setHeader:
+            name: SoapOperation
+            simple: "${header.SoapOperation.replaceAll('\"', '').replaceAll('^.*[/#:]', '')}"
+        - setHeader:
+            name: MockKey
+            simple: "services${header.CamelHttpPath}/${header.SoapOperation}"
+        # Per-value responses for one operation: getCustomer with <id>42</id> -> getCustomer/42.xml
+        - choice:
+            when:
+              - simple: "${header.MockKey} == 'services/CustomerService/getCustomer'"
+                steps:
+                  - setHeader:
+                      name: CustomerId
+                      xpath:
+                        expression: "//*[local-name()='getCustomer']/*[local-name()='id']/text()"
+                        resultType: java.lang.String
+                  - setHeader:
+                      name: MockKey
+                      simple: "${header.MockKey}/${header.CustomerId}"
+        - log: "SOAP ${header.CamelHttpPath} operation ${header.SoapOperation} -> ${header.MockKey}"
+        - to: bean:mock?method=respond

@@ -1,4 +1,0 @@
-<o:error xmlns:o="http://example.com/order">
-  <o:code>UNKNOWN_REQUEST</o:code>
-  <o:message>No mock rule for this request</o:message>
-</o:error>

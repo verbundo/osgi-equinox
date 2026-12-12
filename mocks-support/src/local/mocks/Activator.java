@@ -26,7 +26,7 @@ import org.slf4j.LoggerFactory;
  *   bean "jdbcMock"  answers the mock JDBC driver per SQL      (JdbcMockResponder)
  *   bean "jmsMock"   answers JMS requests / handles sent messages per rules.json/XPath (JmsMockResponder)
  *   bean "emsQueues" makes a TIBCO EMS queue refuse sends, over HTTP              (EmsQueues)
- *   bean "recorder"  writes received requests to recordings/   (Recorder)
+ *   bean "recorder"  writes received requests to var/recordings/ (Recorder)
  * and, for each etc/local.jms-<name>.cfg, a shared JMS connection #<name> (JmsConnections).
  * Beans are found by route files through the OSGi service registry (service property name / service.pid).
  */

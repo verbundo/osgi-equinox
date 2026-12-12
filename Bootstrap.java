@@ -23,7 +23,10 @@ import java.util.Base64;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ExecutorService;
@@ -45,13 +48,15 @@ import javax.tools.ToolProvider;
 
 /**
  * Sets up this project after a git clone: downloads the third-party bundles listed in plugins.lock
- * into plugins/ and builds the project's own bundles and the JDBC mock driver. Needs a JDK 25.
+ * into plugins/, builds the project's own bundles and the JDBC mock driver, and installs the chosen
+ * features (mocks from samples/) into routes/, mocks/ and etc/. Needs a JDK 25.
  *
  * Usage (run from the project folder):
  *   java Bootstrap.java [command] [options]
  *
  * Commands:
- *   install   download the missing bundles, then build (default)
+ *   install   download the missing bundles, build, then install the features (default)
+ *   features  list the features and only install the chosen ones; nothing is downloaded or built
  *   download  only download the bundles from plugins.lock
  *   build     only build local.routes.deployer, local.mocks and jdbc-mock-driver
  *   check     report missing, changed and extra jars in plugins/; exit 1 if any
@@ -64,6 +69,15 @@ import javax.tools.ToolProvider;
  *                  BOOTSTRAP_REPO_USER and BOOTSTRAP_REPO_PASSWORD, when set, are sent as basic authentication.
  *   --force        download and wrap again even when the jar is present
  *   --prune        delete jars in plugins/ that plugins.lock no longer lists (old versions after an upgrade)
+ *   --features <a,b>  the features to install, saved in bootstrap.properties; "" for none
+ *   --overwrite    replace changed copies of feature files in routes/ and mocks/ with the samples
+ *
+ * Features (samples/features.properties): groups of samples, e.g. rest, soap, jdbc, ems, mq. The chosen ones
+ * are in bootstrap.properties (created at the first run, not in git). Their routes/, mocks/ and etc/ files are
+ * copied into the Equinox folder; files of features no longer chosen are deleted, unless they were changed.
+ * Copies you changed are kept: with --overwrite those in routes/ and mocks/ are replaced. Files in etc/ (server
+ * addresses and other settings of this machine) are only created when missing, never replaced or deleted
+ * once changed.
  *
  * Proxy: the operating system's proxy settings are used. To set one explicitly:
  *   java -Dhttps.proxyHost=proxy.example.com -Dhttps.proxyPort=8080 Bootstrap.java
@@ -88,7 +102,8 @@ public class Bootstrap {
     }
 
     static String repo = env("BOOTSTRAP_REPO", "https://repo1.maven.org/maven2");
-    static boolean force, prune;
+    static boolean force, prune, overwrite;
+    static String featuresArg;
 
     public static void main(String[] args) throws Exception {
         if (System.getProperty("https.proxyHost") == null && System.getProperty("http.proxyHost") == null) {
@@ -100,7 +115,9 @@ public class Bootstrap {
                 case "--repo" -> repo = args[++i];
                 case "--force" -> force = true;
                 case "--prune" -> prune = true;
-                case "install", "download", "build", "check", "package" -> command = args[i];
+                case "--overwrite" -> overwrite = true;
+                case "--features" -> featuresArg = args[++i];
+                case "install", "download", "build", "check", "package", "features" -> command = args[i];
                 case "-h", "--help", "help" -> { usage(); return; }
                 default -> { System.err.println("Unknown argument: " + args[i]); usage(); System.exit(2); }
             }
@@ -116,11 +133,12 @@ public class Bootstrap {
         }
         List<Entry> lock = readLock();
         switch (command) {
-            case "install" -> { download(lock); build(); }
+            case "install" -> { download(lock); build(); features(false); }
             case "download" -> download(lock);
             case "build" -> build();
             case "check" -> System.exit(check(lock) ? 0 : 1);
-            case "package" -> { download(lock); build(); pack(); }
+            case "package" -> { download(lock); build(); features(false); pack(); }
+            case "features" -> features(true);
         }
     }
 
@@ -496,14 +514,207 @@ public class Bootstrap {
         return problems.isEmpty() && extra.isEmpty();
     }
 
+    // ---------------------------------------------------------------- features
+
+    static final Path CATALOGUE = ROOT.resolve("samples/features.properties");
+    static final Path SETTINGS = ROOT.resolve("bootstrap.properties");
+    /** Folders of the Equinox folder that features add files to. */
+    static final List<String> FEATURE_DIRS = List.of("routes", "mocks", "etc");
+
+    record Feature(String name, String description, List<String> samples, String requires, String missing,
+                   String note) {}
+
+    /** The features of samples/features.properties, in the order of the file. */
+    static Map<String, Feature> readFeatures() throws IOException {
+        Properties p = new Properties();
+        try (var r = Files.newBufferedReader(CATALOGUE)) { p.load(r); }
+        Map<String, Feature> out = new LinkedHashMap<>();
+        for (String line : Files.readAllLines(CATALOGUE)) {
+            Matcher m = Pattern.compile("^([\\w-]+)\\.samples\\s*[=:]").matcher(line);
+            if (!m.find()) continue;
+            String n = m.group(1);
+            List<String> samples = split(p.getProperty(n + ".samples"));
+            for (String sample : samples) {
+                if (!Files.isDirectory(ROOT.resolve("samples").resolve(sample))) {
+                    throw new IOException(CATALOGUE.getFileName() + ": feature " + n + ": no folder samples/" + sample);
+                }
+            }
+            out.put(n, new Feature(n, p.getProperty(n + ".description", ""), samples, p.getProperty(n + ".requires"),
+                    p.getProperty(n + ".missing"), p.getProperty(n + ".note")));
+        }
+        return out;
+    }
+
+    static List<String> split(String s) {
+        if (s == null || s.isBlank()) return List.of();
+        return Stream.of(s.split("[,\\s]+")).filter(x -> !x.isEmpty()).toList();
+    }
+
+    /** The chosen features: --features (then saved), else bootstrap.properties, created when missing. */
+    static List<String> chosenFeatures(Map<String, Feature> all) throws IOException {
+        List<String> chosen;
+        if (featuresArg != null) {
+            chosen = split(featuresArg);
+        } else if (Files.isRegularFile(SETTINGS)) {
+            Properties p = new Properties();
+            try (var r = Files.newBufferedReader(SETTINGS)) { p.load(r); }
+            chosen = split(p.getProperty("features"));
+        } else {
+            chosen = List.of();
+        }
+        List<String> unknown = chosen.stream().filter(f -> !all.containsKey(f)).toList();
+        if (!unknown.isEmpty()) {
+            System.err.println("Unknown feature(s): " + String.join(", ", unknown) + ". Known: "
+                    + String.join(", ", all.keySet()) + " (samples/features.properties)");
+            System.exit(2);
+        }
+        if (featuresArg != null || !Files.isRegularFile(SETTINGS)) saveFeatures(chosen, all);
+        return chosen;
+    }
+
+    /** Writes the features line of bootstrap.properties, keeping the rest of the file, or creates the file. */
+    static void saveFeatures(List<String> chosen, Map<String, Feature> all) throws IOException {
+        String line = "features = " + String.join(", ", chosen);
+        if (Files.isRegularFile(SETTINGS)) {
+            List<String> lines = new ArrayList<>(Files.readAllLines(SETTINGS));
+            boolean found = false;
+            for (int i = 0; i < lines.size(); i++) {
+                if (lines.get(i).matches("\\s*features\\s*[=:].*")) { lines.set(i, line); found = true; }
+            }
+            if (!found) lines.add(line);
+            Files.write(SETTINGS, lines);
+            return;
+        }
+        List<String> lines = new ArrayList<>(List.of(
+                "# Settings of java Bootstrap.java on this machine (not in git).",
+                "#",
+                "# Features to install into routes/, mocks/ and etc/, separated by commas. Run java Bootstrap.java",
+                "# (or java Bootstrap.java features) after changing them. Available (samples/features.properties):"));
+        all.values().forEach(f -> lines.add(String.format("#   %-6s %s", f.name(), f.description())));
+        lines.add(line);
+        Files.write(SETTINGS, lines);
+        System.out.println("Created bootstrap.properties: choose the features there");
+    }
+
+    /** Copies the files of the chosen features into the Equinox folder and deletes unchanged ones of the others. */
+    static void features(boolean list) throws Exception {
+        Map<String, Feature> all = readFeatures();
+        List<String> chosen = chosenFeatures(all);
+        if (list) {
+            System.out.println("Features (samples/features.properties), * = chosen in bootstrap.properties:");
+            all.values().forEach(f -> System.out.printf("  %s %-6s %s%n", chosen.contains(f.name()) ? "*" : " ", f.name(), f.description()));
+        }
+        // files of the chosen features, by path in the Equinox folder (first feature wins)
+        Map<String, Path> wanted = new LinkedHashMap<>();
+        Map<String, String> owner = new LinkedHashMap<>();
+        for (String n : chosen) {
+            for (Map.Entry<String, Path> f : featureFiles(all.get(n)).entrySet()) {
+                if (wanted.putIfAbsent(f.getKey(), f.getValue()) == null) owner.put(f.getKey(), n);
+            }
+        }
+        System.out.println("Features: " + (chosen.isEmpty() ? "none chosen (edit bootstrap.properties)" : String.join(", ", chosen)));
+        Map<String, int[]> added = new LinkedHashMap<>();
+        List<String> kept = new ArrayList<>();
+        for (Map.Entry<String, Path> f : wanted.entrySet()) {
+            String rel = f.getKey();
+            Path target = ROOT.resolve(rel);
+            if (Files.exists(target) && Files.mismatch(f.getValue(), target) == -1) continue;
+            // etc/ files hold this machine's settings (server addresses): created when missing, never replaced
+            if (Files.exists(target) && rel.startsWith("etc/")) continue;
+            if (Files.exists(target) && !overwrite) {
+                kept.add(rel);
+                continue;
+            }
+            Files.createDirectories(target.getParent());
+            Files.copy(f.getValue(), target, StandardCopyOption.REPLACE_EXISTING);
+            added.computeIfAbsent(owner.get(rel), k -> new int[1])[0]++;
+        }
+        added.forEach((n, c) -> System.out.printf("  %-6s %d file(s) installed%n", n, c[0]));
+        if (!kept.isEmpty()) {
+            System.out.println("  Kept your changed copies (the sample differs; --overwrite replaces those in routes/ and mocks/):");
+            kept.forEach(k -> System.out.println("    " + k));
+        }
+
+        // features not chosen: delete copies that are still the same as the sample
+        List<String> changed = new ArrayList<>();
+        for (Feature f : all.values()) {
+            if (chosen.contains(f.name())) continue;
+            int removed = 0;
+            for (Map.Entry<String, Path> e : featureFiles(f).entrySet()) {
+                Path target = ROOT.resolve(e.getKey());
+                if (wanted.containsKey(e.getKey()) || !Files.exists(target)) continue;
+                if (Files.mismatch(e.getValue(), target) != -1) {
+                    if (!e.getKey().startsWith("etc/")) changed.add(e.getKey());
+                    continue;
+                }
+                Files.delete(target);
+                deleteEmptyParents(target.getParent());
+                removed++;
+            }
+            if (removed > 0) System.out.printf("  %-6s %d file(s) removed (not chosen)%n", f.name(), removed);
+        }
+        if (!changed.isEmpty()) {
+            System.out.println("  Left in place, changed by you, of features not chosen:");
+            changed.forEach(c -> System.out.println("    " + c));
+        }
+
+        for (String n : chosen) {
+            Feature f = all.get(n);
+            if (f.requires() != null && !present(f.requires())) {
+                System.out.printf("  %-6s WARNING: %s not found: %s%n", n, f.requires(), f.missing() != null ? f.missing() : "");
+            }
+            if (f.note() != null) System.out.printf("  %-6s %s%n", n, f.note());
+        }
+    }
+
+    /** The files a feature adds, by path in the Equinox folder (e.g. routes/rest-mock.camel.yaml). */
+    static Map<String, Path> featureFiles(Feature f) throws IOException {
+        Map<String, Path> out = new LinkedHashMap<>();
+        for (String sample : f.samples()) {
+            Path base = ROOT.resolve("samples").resolve(sample);
+            for (String dir : FEATURE_DIRS) {
+                Path d = base.resolve(dir);
+                if (!Files.isDirectory(d)) continue;
+                try (Stream<Path> s = Files.walk(d)) {
+                    for (Path p : s.filter(Files::isRegularFile).sorted().toList()) {
+                        out.putIfAbsent(base.relativize(p).toString().replace('\\', '/'), p);
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Deletes empty folders from dir up to, but not including, routes/, mocks/ or etc/. */
+    static void deleteEmptyParents(Path dir) throws IOException {
+        while (dir != null && !FEATURE_DIRS.contains(ROOT.relativize(dir).toString().replace('\\', '/'))
+                && dir.startsWith(ROOT) && !dir.equals(ROOT)) {
+            try (Stream<Path> s = Files.list(dir)) {
+                if (s.findAny().isPresent()) return;
+            }
+            Files.delete(dir);
+            dir = dir.getParent();
+        }
+    }
+
+    /** Whether the file exists; its file name may contain * (e.g. routes/com.ibm.mq.jakarta.client-*.jar). */
+    static boolean present(String path) throws IOException {
+        Path p = ROOT.resolve(path);
+        if (!p.getFileName().toString().contains("*")) return Files.exists(p);
+        if (!Files.isDirectory(p.getParent())) return false;
+        try (var ds = Files.newDirectoryStream(p.getParent(), p.getFileName().toString())) {
+            return ds.iterator().hasNext();
+        }
+    }
+
     // ---------------------------------------------------------------- package
 
     /** Paths (relative, '/'-separated) left out of the zip: runtime state, build output, secrets, git. */
     static boolean excluded(String rel) {
         if (rel.equals(".git") || rel.startsWith(".git/") || rel.equals("dist") || rel.startsWith("dist/")) return true;
-        if (rel.equals("equinox.out") || rel.equals("equinox.pid")) return true;
+        if (rel.equals("var") || rel.startsWith("var/")) return true;
         if (rel.matches("(.*/)?target(/.*)?")) return true;
-        if (rel.startsWith("recordings/") && !rel.endsWith(".gitkeep")) return true;
+        if (rel.matches("etc/local\\.jms-.*\\.cfg")) return true;
         if (rel.startsWith("configuration/") && !rel.equals("configuration/config.ini")) return true;
         if (rel.matches("plugins/.*\\.(part|wrap|tmp)")) return true;
         return rel.matches("docker/ibm-mq/secrets/.*password");
@@ -533,7 +744,7 @@ public class Bootstrap {
                     return FileVisitResult.CONTINUE;
                 }
             });
-            zo.putNextEntry(new ZipEntry(top + "recordings/"));
+            zo.putNextEntry(new ZipEntry(top + "var/recordings/"));
             zo.closeEntry();
         }
         System.out.printf("Packaged %d files into %s (%d MB)%n", count[0], ROOT.relativize(zip), Files.size(zip) >> 20);
