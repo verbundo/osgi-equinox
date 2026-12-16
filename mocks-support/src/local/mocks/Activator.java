@@ -29,7 +29,8 @@ import org.slf4j.LoggerFactory;
  *   bean "recorder"  writes received requests to recordings/   (Recorder)
  * and runs the SFTP mock server (SftpMockServer, settings sftp.*), which sends each operation to the
  * route direct-vm:sftp-mock;
- * and, for each etc/local.jms-<name>.cfg, a shared JMS connection #<name> (JmsConnections).
+ * and, for each etc/local.jms-<name>.cfg, a shared JMS connection #<name> (JmsConnections);
+ * and, with etc/local.kafka.cfg, creates the Kafka topics of its topics file (KafkaTopics).
  * Beans are found by route files through the OSGi service registry (service property name / service.pid).
  */
 public class Activator implements BundleActivator, ManagedService {
@@ -41,6 +42,8 @@ public class Activator implements BundleActivator, ManagedService {
     private BundleContext context;
     private ServiceRegistration<ManagedService> configRegistration;
     private ServiceRegistration<ManagedServiceFactory> jmsRegistration;
+    private ServiceRegistration<ManagedService> kafkaRegistration;
+    private KafkaTopics kafka;
     private JmsConnections jms;
     private SftpMockServer sftp;
     private CamelContext serverCamel;
@@ -56,6 +59,11 @@ public class Activator implements BundleActivator, ManagedService {
         Dictionary<String, Object> jmsProps = new Hashtable<>();
         jmsProps.put(Constants.SERVICE_PID, JmsConnections.FACTORY_PID);
         jmsRegistration = context.registerService(ManagedServiceFactory.class, jms, jmsProps);
+        // ConfigAdmin calls KafkaTopics.updated() with etc/local.kafka.cfg (or null: nothing to do)
+        kafka = new KafkaTopics();
+        Dictionary<String, Object> kafkaProps = new Hashtable<>();
+        kafkaProps.put(Constants.SERVICE_PID, KafkaTopics.PID);
+        kafkaRegistration = context.registerService(ManagedService.class, kafka, kafkaProps);
 
         // ConfigAdmin calls updated() with etc/local.mocks.cfg (or null) and that starts everything;
         // after jms exists, as publish() hands it to the emsQueues bean
@@ -69,6 +77,8 @@ public class Activator implements BundleActivator, ManagedService {
         configRegistration.unregister();
         jmsRegistration.unregister();
         jms.close();
+        kafkaRegistration.unregister();
+        kafka.stop();
         unpublish();
         stopServer();
         sftp.stop();
