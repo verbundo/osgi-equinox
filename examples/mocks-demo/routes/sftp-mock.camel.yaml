@@ -1,0 +1,29 @@
+# Operations of the SFTP mock server (sftp.* in etc/local.mocks.cfg): BW connects to sftp://localhost:2022
+# with any user and password; "/" is the folder sftp.root.
+# Every download, upload, remove, rmdir, mkdir and rename comes here before it is answered, with headers
+#   SftpOperation  download | upload | remove | rmdir | mkdir | rename
+#   SftpPath       path as BW sees it, e.g. /out/orders.csv     SftpTarget  new path of a rename
+#   SftpUser       login name                                   SftpSize    bytes of an upload
+# and, for an upload, the file content as body. Each one is recorded in recordings/sftp-mock/.
+# Setting the header SftpError makes the operation fail in BW: NO_SUCH_FILE, PERMISSION_DENIED,
+# FILE_ALREADY_EXISTS or FAILURE, with the text in SftpErrorMessage. A failed upload is deleted.
+- route:
+    id: sftp-mock
+    from:
+      uri: direct-vm:sftp-mock
+      steps:
+        - setHeader:
+            name: MockRecordDir
+            constant: sftp-mock
+        - to: bean:recorder?method=record
+        - choice:
+            when:
+              # anything uploaded into /readonly fails, as on a server without write access there
+              - simple: "${header.SftpOperation} == 'upload' && ${header.SftpPath} startsWith '/readonly/'"
+                steps:
+                  - setHeader:
+                      name: SftpError
+                      constant: PERMISSION_DENIED
+                  - setHeader:
+                      name: SftpErrorMessage
+                      constant: "Permission denied"

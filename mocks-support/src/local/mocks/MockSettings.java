@@ -13,6 +13,13 @@ public final class MockSettings {
     volatile int httpPort = 8181;
     volatile Path mocksDir = Paths.get("mocks");
     volatile Path recordingsDir = Paths.get("recordings");
+    // SFTP mock server (SftpMockServer); port 0 turns it off
+    volatile String sftpHost = "0.0.0.0";
+    volatile int sftpPort = 2022;
+    volatile Path sftpRoot = Paths.get("sftp");
+    volatile String sftpUsers = "";
+    volatile Path sftpAuthorizedKeys;   // null: any public key
+    volatile Path sftpHostKey = Paths.get("configuration", "sftp", "hostkey.pem");
 
     void update(Dictionary<String, ?> cfg) {
         if (cfg == null) {
@@ -22,6 +29,14 @@ public final class MockSettings {
         httpPort = Integer.parseInt(str(cfg, "http.port", String.valueOf(httpPort)));
         mocksDir = Paths.get(str(cfg, "mocks.dir", mocksDir.toString()));
         recordingsDir = Paths.get(str(cfg, "recordings.dir", recordingsDir.toString()));
+        sftpHost = str(cfg, "sftp.host", sftpHost);
+        sftpPort = Integer.parseInt(str(cfg, "sftp.port", String.valueOf(sftpPort)));
+        sftpRoot = Paths.get(str(cfg, "sftp.root", sftpRoot.toString()));
+        Object users = cfg.get("sftp.users");
+        sftpUsers = users == null ? "" : users.toString().trim();
+        sftpHostKey = Paths.get(str(cfg, "sftp.hostkey", sftpHostKey.toString()));
+        String keys = str(cfg, "sftp.authorized_keys", "");
+        sftpAuthorizedKeys = keys.isEmpty() ? null : Paths.get(keys);
     }
 
     /** Resolves a directory given in a route header against a base directory (absolute paths are kept). */
@@ -41,6 +56,7 @@ public final class MockSettings {
     @Override
     public String toString() {
         return "http=" + httpHost + ":" + httpPort + ", mocks.dir=" + mocksDir.toAbsolutePath()
-                + ", recordings.dir=" + recordingsDir.toAbsolutePath();
+                + ", recordings.dir=" + recordingsDir.toAbsolutePath()
+                + ", sftp=" + (sftpPort > 0 ? sftpHost + ":" + sftpPort + " root " + sftpRoot.toAbsolutePath() : "off");
     }
 }

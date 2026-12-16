@@ -13,3 +13,12 @@ recordings/*
 **/target/
 jdbc-mock-driver/dist/
 dist/
+
+# SFTP mock root (sftp.root): files uploaded by BW are not kept in git, the samples are
+sftp/*
+!sftp/in/
+sftp/in/*
+!sftp/in/orders.csv
+!sftp/readonly/
+sftp/readonly/*
+!sftp/readonly/.gitkeep

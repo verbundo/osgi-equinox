@@ -19,6 +19,7 @@ Samples for mocking the backends of TIBCO BW processes with Camel YAML routes ru
 | [jms-soap.md](jms-soap.md) | SOAP over JMS | not tested yet |
 | [ibm-mq-publish.md](ibm-mq-publish.md) | Publishing a test message to IBM MQ for a BW listener, optionally waiting for its reply | tested (script); Equinox route not tested yet |
 | [ibm-mq-put.md](ibm-mq-put.md) | IBM MQ Put activity (local IBM MQ in `docker/ibm-mq`) | queue checks and failures tested; Equinox routes not tested yet |
+| [sftp.md](sftp.md) | SFTP server for BW SFTP activities: one folder for downloads and uploads, recording, failures chosen by the route | tested with OpenSSH sftp; not yet with BW |
 
 ## How a mock works
 
@@ -38,6 +39,7 @@ Samples for mocking the backends of TIBCO BW processes with Camel YAML routes ru
 | `jmsMock` | `to: bean:jmsMock?method=respond` / `?method=consume` | Answers a JMS or HTTP request with the reply file chosen by `MockDir/rules.json` (XPath, JMSType, properties or HTTP headers), or decides per rule what happens to a message sent without reply. See [tibco-ems.md](tibco-ems.md#ems-reply-mocking-services-that-bw-calls-with-jms-request-reply) and [http-xml.md](http-xml.md). |
 | `emsQueues` | `to: bean:emsQueues?method=handle` | Makes a TIBCO EMS queue refuse sends, so BW's JMS Send Message fails. See [tibco-ems.md](tibco-ems.md#ems-queues-making-bws-send-fail). |
 | `recorder` | `to: bean:recorder?method=record` | Writes the request to `recordings/<route id>/`. Call it first. |
+| `direct-vm:sftp-mock` | `from: uri: direct-vm:sftp-mock` | Receives every operation of the SFTP mock server (port 2022); the route can record it and make it fail. See [sftp.md](sftp.md). |
 | `#<name>` JMS connection | `connectionFactory: "#ems"` in a `jms:` endpoint | One shared JMS connection per `etc/local.jms-<name>.cfg`, for all route files. See [tibco-ems.md](tibco-ems.md#shared-jms-connections). |
 
 Always give the method (`?method=respond`, `?method=record`). Without it, Camel may pick the wrong one.

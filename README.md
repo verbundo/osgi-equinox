@@ -1,7 +1,7 @@
 # Equinox mock container
 
 An Equinox OSGi container with Apache Camel for mocking the backends that TIBCO BW processes call
-in unit tests: REST and SOAP over HTTP, JDBC (through a mock JDBC driver), JMS and IBM MQ.
+in unit tests: REST and SOAP over HTTP, JDBC (through a mock JDBC driver), JMS, IBM MQ and SFTP.
 See [docs/samples/README.md](docs/samples/README.md) for how mocks work and for samples.
 
 ## Requirements
@@ -100,7 +100,7 @@ The operating system's proxy settings are used. To set a proxy explicitly:
 | `docker/ibm-mq/` | a local IBM MQ for testing MQ activities |
 | `docs/`, `examples/`, `openspec/` | documentation, examples, specifications |
 
-Not in git: `plugins/`, runtime state (`configuration/` except `config.ini`, `recordings/`,
+Not in git: `plugins/`, runtime state (`configuration/` except `config.ini`, `recordings/`, files uploaded to `sftp/`,
 `equinox.out`, `equinox.pid`), build output and the MQ passwords in `docker/ibm-mq/secrets/`.
 The SSH console needs your public key in `configuration/ssh/authorized_keys` on each machine.
 It accepts **RSA keys only** (`ssh-keygen -t rsa -b 4096`), with no password login. One line it

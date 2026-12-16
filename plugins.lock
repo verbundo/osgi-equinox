@@ -97,6 +97,7 @@ org.apache.felix.gogo.runtime_1.2.0.jar                          org.apache.feli
 org.apache.felix.gogo.shell_1.1.4.jar                            org.apache.felix:org.apache.felix.gogo.shell:1.1.4             68ea9d25cc8184cd39c34ebcf84e62c57377ae24b0923b75c2b12216492b53a1
 org.apache.felix.scr_2.2.18.jar                                  org.apache.felix:org.apache.felix.scr:2.2.18                   c5bd887c8fd5ec4cd563249e7552bb1a1a1ca57e05a1f1ef8425a7b7b7bd2fbe
 org.apache.sshd.osgi_2.17.1.jar                                  org.apache.sshd:sshd-osgi:2.17.1                               77c7c19d86dd59c63cedc9fea79708df264ea779c30076ce5dcfc51dc941a78b
+org.apache.sshd.sftp_2.17.1.jar                                  org.apache.sshd:sshd-sftp:2.17.1                               84727e3ac45458e1efde1058269964e2526aa3d520584870ba007adb20534b3c
 org.eclipse.core.contenttype_3.9.1000.v20261023-0640.jar         org.eclipse.platform:org.eclipse.core.contenttype:3.9.1000     ba0aa7b8c8f75dec9edc9b415c649753c56cca789d5cd093520f48c4c5d9809c
 org.eclipse.core.jobs_3.15.900.v20260604-0622.jar                org.eclipse.platform:org.eclipse.core.jobs:3.15.900            941b3c5feeba4ec0a949a8a94ff10283b2505813fa736c9e6345f146ae1b7e8a
 org.eclipse.core.runtime_3.35.100.v20261023-0640.jar             org.eclipse.platform:org.eclipse.core.runtime:3.35.100         936fdab4324693ba60fd23b39a3fab865b76aa9e621ee9be0704b83cc17f46c2

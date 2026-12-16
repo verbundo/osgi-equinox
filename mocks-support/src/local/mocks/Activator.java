@@ -27,6 +27,8 @@ import org.slf4j.LoggerFactory;
  *   bean "jmsMock"   answers JMS requests / handles sent messages per rules.json/XPath (JmsMockResponder)
  *   bean "emsQueues" makes a TIBCO EMS queue refuse sends, over HTTP              (EmsQueues)
  *   bean "recorder"  writes received requests to recordings/   (Recorder)
+ * and runs the SFTP mock server (SftpMockServer, settings sftp.*), which sends each operation to the
+ * route direct-vm:sftp-mock;
  * and, for each etc/local.jms-<name>.cfg, a shared JMS connection #<name> (JmsConnections).
  * Beans are found by route files through the OSGi service registry (service property name / service.pid).
  */
@@ -40,6 +42,7 @@ public class Activator implements BundleActivator, ManagedService {
     private ServiceRegistration<ManagedService> configRegistration;
     private ServiceRegistration<ManagedServiceFactory> jmsRegistration;
     private JmsConnections jms;
+    private SftpMockServer sftp;
     private CamelContext serverCamel;
     private DefaultNettySharedHttpServer server;
     private String serverAddress;
@@ -47,6 +50,7 @@ public class Activator implements BundleActivator, ManagedService {
     @Override
     public void start(BundleContext context) {
         this.context = context;
+        sftp = new SftpMockServer(context, settings);
         // ConfigAdmin calls JmsConnections.updated() for every etc/local.jms-<name>.cfg
         jms = new JmsConnections(context);
         Dictionary<String, Object> jmsProps = new Hashtable<>();
@@ -67,11 +71,13 @@ public class Activator implements BundleActivator, ManagedService {
         jms.close();
         unpublish();
         stopServer();
+        sftp.stop();
     }
 
     @Override
     public synchronized void updated(Dictionary<String, ?> config) {
         settings.update(config);
+        sftp.apply();
         String address = settings.httpHost + ":" + settings.httpPort;
         if (server != null && address.equals(serverAddress)) {
             LOG.info("Mock settings updated: {}", settings);
