@@ -245,7 +245,7 @@ public class EmsQueues {
         }
     }
 
-    private static Object call(Object target, String name, Object... args) throws Exception {
+    static Object call(Object target, String name, Object... args) throws Exception {
         for (Method m : target.getClass().getMethods()) {
             if (m.getName().equals(name) && m.getParameterCount() == args.length && fits(m.getParameterTypes(), args)) {
                 try {
@@ -273,7 +273,7 @@ public class EmsQueues {
         return true;
     }
 
-    private static String rootMessage(Throwable e) {
+    static String rootMessage(Throwable e) {
         while (e.getCause() != null && e.getCause() != e) {
             e = e.getCause();
         }

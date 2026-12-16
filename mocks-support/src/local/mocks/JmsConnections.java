@@ -1,6 +1,7 @@
 package local.mocks;
 
 import java.lang.reflect.Method;
+import java.nio.file.Paths;
 import java.util.Collections;
 import java.util.Dictionary;
 import java.util.Enumeration;
@@ -32,6 +33,8 @@ import org.springframework.jms.connection.UserCredentialsConnectionFactoryAdapte
  *   sessionCacheSize = 10                             optional: JMS sessions kept open for reuse (default 10)
  *   adminUser = admin                                 optional, TIBCO EMS: user and password for the admin API
  *   adminPassword =                                   (EmsQueues); default: userName/userPassword or username/password
+ *   objects = etc/ems-objects.conf                    optional, TIBCO EMS: tibemsadmin commands for queues, topics,
+ *                                                     factories, users, ... created if they do not exist (EmsObjects)
  *
  * All routes using #<name> share one JMS connection (Spring CachingConnectionFactory), which is opened again after
  * a failure. Editing the file replaces the connection; route files using it must then be re-deployed (touched).
@@ -43,7 +46,7 @@ public class JmsConnections implements ManagedServiceFactory {
     private static final Logger LOG = LoggerFactory.getLogger(JmsConnections.class);
     /** Keys that are not setters of the connection factory class. */
     private static final Set<String> RESERVED = Set.of("name", "type", "username", "password", "sessionCacheSize",
-            "adminUser", "adminPassword");
+            "adminUser", "adminPassword", "objects");
 
     private final BundleContext context;
     private final Map<String, Entry> entries = new HashMap<>();
@@ -53,12 +56,15 @@ public class JmsConnections implements ManagedServiceFactory {
         final CachingConnectionFactory factory;
         final ServiceRegistration<?> registration;
         final Admin admin;
+        final EmsObjects objects;
 
-        Entry(String name, CachingConnectionFactory factory, ServiceRegistration<?> registration, Admin admin) {
+        Entry(String name, CachingConnectionFactory factory, ServiceRegistration<?> registration, Admin admin,
+                EmsObjects objects) {
             this.name = name;
             this.factory = factory;
             this.registration = registration;
             this.admin = admin;
+            this.objects = objects;
         }
     }
 
@@ -134,9 +140,15 @@ public class JmsConnections implements ManagedServiceFactory {
             Admin admin = new Admin(string(config, "serverUrl"),
                     first(config, "adminUser", "userName", "username"),
                     first(config, "adminPassword", "userPassword", "password"));
-            entries.put(pid, new Entry(name, shared, reg, admin));
+            String objectsFile = string(config, "objects");
+            EmsObjects objects = objectsFile == null || objectsFile.isBlank() ? null
+                    : new EmsObjects(name, Paths.get(objectsFile.trim()), admin, getClass().getClassLoader());
+            entries.put(pid, new Entry(name, shared, reg, admin, objects));
             LOG.info("JMS connection #{} ready: {}", name, describe(config));
             check(name, shared);
+            if (objects != null) {
+                objects.start();
+            }
         } catch (Exception e) {
             LOG.error("JMS connection #{} not created from {}: {}", name, string(config, "felix.fileinstall.filename"),
                     e.toString(), e);
@@ -167,6 +179,9 @@ public class JmsConnections implements ManagedServiceFactory {
             e.registration.unregister();
         } catch (IllegalStateException ignored) {
             // already gone
+        }
+        if (e.objects != null) {
+            e.objects.stop();
         }
         e.factory.destroy();
     }

@@ -64,20 +64,12 @@ mocks/ems/CUSTOMER.EVENTS/                rules for the queue CUSTOMER.EVENTS, t
 
 5. **Queues.** The queues must exist, or EMS must be allowed to create them dynamically (a `>`
    entry in `queues.conf`). Otherwise the routes log "Not allowed to create destination" every few
-   seconds. Create them with `tibemsadmin -server tcp://localhost:7222 -user admin`:
-
-   ```
-   create queue CUSTOMER.REQUEST
-   create queue ORDER.REQUEST
-   create queue CUSTOMER.EVENTS
-   create queue CUSTOMER.ERRORS
-   create queue CUSTOMER.AUDIT
-   ```
+   seconds. Copy `examples/tibco-ems/etc/ems-objects.conf` to `etc/`: with `objects =
+   etc/ems-objects.conf` in `local.jms-ems.cfg`, Equinox creates the queues of the sample routes at
+   start if they do not exist yet. See [EMS objects](#ems-objects).
 
    (`CUSTOMER.ERRORS` and `CUSTOMER.AUDIT` receive the messages that the sample rules of
    `CUSTOMER.EVENTS` send.)
-
-   (`delete queue <name>` removes one again.)
 
 6. **BW.** Point the JMS Connection resource of the test profile at the same EMS server.
 
@@ -107,8 +99,9 @@ that expects the message ID.
 ```
 
 To mock another queue, add such an entry and create the folder `mocks/ems/<queue>/` with at least a
-`default.xml`. Saving the route file redeploys it. The queue must exist on the EMS server (see
-[Setup](#setup)); otherwise its route logs "Not allowed to create destination" every few seconds.
+`default.xml`. Saving the route file redeploys it. The queue must exist on the EMS server: add a
+`create queue <name>` line to `etc/ems-objects.conf` (see [EMS objects](#ems-objects)). Otherwise
+its route logs "Not allowed to create destination" every few seconds.
 
 ### Choosing the reply
 
@@ -367,7 +360,8 @@ One entry per queue in the route file, like `ems-reply`:
         value: CUSTOMER.EVENTS              # rules from mocks/ems/CUSTOMER.EVENTS/rules.json
 ```
 
-Without a `rules.json`, every message is accepted and recorded.
+Without a `rules.json`, every message is accepted and recorded. As for request queues, the queue
+must exist: add it to `etc/ems-objects.conf`.
 
 ### Rules for sent messages
 
@@ -552,6 +546,74 @@ A named `replyTo` queue works when BW replies to a fixed queue. Camel then finds
 about a second. This needs BW's reply to carry the request's `JMSCorrelationID`, which is the usual
 behaviour of "Reply to JMS Message"; check it once with your process.
 
+## EMS objects
+
+The queues, topics, connection factories, users and other objects that the routes and BW need can
+be listed in a file. Equinox creates each one at start if it does not exist yet on the server of the
+connection. Objects that exist are left as they are, even if their properties differ.
+
+`etc/local.jms-ems.cfg` names the file (relative to the Equinox folder, or absolute):
+
+```properties
+objects = etc/ems-objects.conf
+```
+
+The file holds `tibemsadmin` commands, one per line, so lines can be copied from an existing admin
+script. `#` starts a comment line.
+
+```
+create queue   CUSTOMER.REQUEST
+create queue   ORDER.IN            maxmsgs=1000,overflowPolicy=rejectIncoming,secure
+create topic   ORDER.EVENTS        global
+create durable ORDER.EVENTS BW.ORDERS clientid=bw-orders,selector="status='NEW'"
+create factory QueueConnectionFactory queue url=tcp://localhost:7222
+create user    bw "BW test user" password=bw
+create group   bw-tests
+add member     bw-tests bw
+grant queue    ORDER.IN user=bw send,receive,browse
+create bridge  source=topic:ORDER.EVENTS target=queue:ORDER.AUDIT selector="priority > 4"
+```
+
+| Command | Properties (comma separated; quote values with spaces) | Exists already when |
+|---|---|---|
+| `create queue <name> [props]` | `secure`, `global`, `failsafe`, `exclusive`, `sender_name`, `sender_name_enforced`, `maxmsgs=<n>`, `maxbytes=<n>[KB\|MB\|GB]`, `flowControl=<n>[KB\|MB\|GB]`, `prefetch=<n>\|none`, `overflowPolicy=default\|discardOld\|rejectIncoming`, `store=<name>`, `maxRedelivery=<n>` | a queue of that name exists |
+| `create topic <name> [props]` | as for queues, without `exclusive` and `maxRedelivery`; plus `channel=<name>` | a topic of that name exists |
+| `create durable <topic> <name> [props]` | `clientid=<id>`, `selector="<selector>"`, `nolocal`, `route` | a durable of that name and client ID exists |
+| `create factory <jndi name> <type> [props]` | type `generic`, `queue`, `topic`, `xageneric`, `xaqueue` or `xatopic`; `url=<url>` (default: the connection's `serverUrl`), `clientid=<id>`, `connect_attempt_count`, `connect_attempt_delay`, `connect_attempt_timeout`, `reconnect_attempt_count`, `reconnect_attempt_delay`, `reconnect_attempt_timeout` | a factory has that JNDI name |
+| `create user <name> ["description"] [password=<pw>]` | | a user of that name exists |
+| `create group <name> ["description"]` | | a group of that name exists |
+| `add member <group> <user>[,<user>...]` | | the users are members already |
+| `grant queue\|topic <name> user=<name>\|group=<name> <permissions>` | queue: `send`, `receive`, `browse`; topic: `publish`, `subscribe`, `durable`, `use_durable`; both: `view`, `create`, `delete`, `modify`, `purge`, or `all` | the user or group has these permissions |
+| `create bridge source=queue\|topic:<name> target=queue\|topic:<name> [selector="<selector>"]` | | a bridge between the two exists |
+
+- **When:** the file is applied when the connection is created (at start, and after saving
+  `local.jms-ems.cfg`) and again whenever the file is saved. While the server cannot be reached, it
+  is tried again every 30 seconds; `equinox.out` says so once.
+- **Order:** lines run in file order, so create a topic before its durable, and a group and its
+  users before `add member`.
+- **Log:** each created object is logged (`EMS #ems: created queue ORDER.IN`), then a summary:
+  `EMS objects for #ems from etc/ems-objects.conf: 3 created or changed, 5 existed already, 1 failed`.
+  A wrong line is logged with its number and the reason (`unknown property 'maxmsg' for a queue`) and
+  skipped; the other lines still run.
+- **Factory URL:** a factory's `url` is what BW gets from JNDI. With EMS on Windows and Equinox in
+  WSL, give `url=tcp://localhost:7222` explicitly: the connection's `serverUrl` (the WSL gateway
+  address) is not reachable from Windows.
+- **Nothing is deleted or changed:** removing a line, or changing a property of an object that
+  exists, does not change the server. Use `tibemsadmin` for that (`delete queue <name>`, `setprop
+  queue <name> ...`).
+- **Rights:** the admin user (`adminUser`, or the connection's user) needs the rights to create
+  these objects; `admin` has them.
+- **Not supported:** other `tibemsadmin` commands (`setprop`, `delete`, `create route`, admin
+  permissions `grant admin`, ...). Such a line is logged as not supported and skipped.
+
+Tested against EMS 8.3 with the EMS 10.5 client, reading the result back with the admin API: a queue
+with `maxmsgs`, `maxbytes=10MB`, `prefetch`, `overflowPolicy` and `secure`; a `global` topic; a
+durable with client ID and selector; a `queue` factory with `url`, `clientid` and
+`connect_attempt_count`; a user with description and password; a group and `add member`; `grant` on
+a queue (user and group) and on a topic (`all`); a bridge with selector. A second run created nothing,
+and a wrong property and an unsupported command were reported with their reason. The other
+properties and factory types are passed to the admin API the same way but were not tried.
+
 ## Shared JMS connections
 
 Each route file runs in its own CamelContext, so a bean defined in one route file is not visible in
@@ -565,7 +627,8 @@ files.
 | `name` | the name used in routes; default: the part after `local.jms-` in the file name |
 | `username`, `password` | optional: user and password for opening the connection, for clients whose factory has no user setting (IBM MQ) |
 | `sessionCacheSize` | JMS sessions kept open for reuse (default 10) |
-| `adminUser`, `adminPassword` | optional, TIBCO EMS: user for the admin API used by [ems-queues](#ems-queues-making-bws-send-fail); default: `userName`/`userPassword` or `username`/`password` |
+| `adminUser`, `adminPassword` | optional, TIBCO EMS: user for the admin API used by [ems-queues](#ems-queues-making-bws-send-fail) and [EMS objects](#ems-objects); default: `userName`/`userPassword` or `username`/`password` |
+| `objects` | optional, TIBCO EMS: a file of `tibemsadmin` commands; the objects in it are created when missing, see [EMS objects](#ems-objects) |
 | any other key | a property of the factory class, set with its setter: `serverUrl` calls `setServerUrl(...)` |
 
 - **One connection:** all routes using `#ems`, in all route files, share one JMS connection.
