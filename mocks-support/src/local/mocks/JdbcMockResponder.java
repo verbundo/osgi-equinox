@@ -39,7 +39,8 @@ import org.slf4j.LoggerFactory;
  *     "updateCount": 1,                                          for INSERT/UPDATE/DELETE
  *     "outParams": {"2": "OK"},                                  OUT parameters of a procedure call
  *     "error": {"message": "...", "sqlState": "23000", "errorCode": 1}   makes the driver throw
- *   }
+ *     "delayMs":  30000                                          wait before answering (a slow database:
+ *   }                                                            longer than the query timeout, BW times out)
  * Definitions with "params" are tried before those without; otherwise files are tried in name order.
  * No match: an error naming the SQL and parameters is returned (the driver throws SQLException).
  */
@@ -87,6 +88,7 @@ public class JdbcMockResponder {
             response = toResponse(match.definition, match.file.getParent());
             in.setHeader("MockFound", true);
             in.setHeader("MockFile", settings.mocksDir.toAbsolutePath().relativize(match.file.toAbsolutePath()).toString());
+            delay(match, sql);
         }
         in.setBody(response.toJson());
         if (in.getHeader(Exchange.HTTP_METHOD) != null) {
@@ -94,6 +96,25 @@ public class JdbcMockResponder {
             in.setHeader(Exchange.HTTP_RESPONSE_CODE, 200);
         }
         in.setHeader(Exchange.CONTENT_TYPE, "application/json; charset=UTF-8");
+    }
+
+    /** Waits the definition's delayMs, as a slow database would. */
+    private static void delay(Match match, String sql) throws InterruptedException {
+        Object value = match.definition.get("delayMs");
+        if (value == null) {
+            return;
+        }
+        long ms;
+        try {
+            ms = Long.parseLong(value.toString().trim());
+        } catch (NumberFormatException e) {
+            LOG.warn("Ignoring delayMs '{}' in {}: not a number of milliseconds", value, match.file.getFileName());
+            return;
+        }
+        if (ms > 0) {
+            LOG.info("JDBC mock {}: answering [{}] after {} ms", match.file.getFileName(), normalize(sql), ms);
+            Thread.sleep(ms);
+        }
     }
 
     private static final class Match {
@@ -203,7 +224,8 @@ public class JdbcMockResponder {
         JsonObject r = new JsonObject();
         for (Map.Entry<String, Object> e : def.entrySet()) {
             String k = e.getKey();
-            if (!k.equals("sql") && !k.equals("sqlRegex") && !k.equals("params") && !k.equals("csv") && !k.equals("description")) {
+            if (!k.equals("sql") && !k.equals("sqlRegex") && !k.equals("params") && !k.equals("csv") && !k.equals("description")
+                    && !k.equals("delayMs")) {
                 r.put(k, e.getValue());
             }
         }

@@ -68,6 +68,7 @@ Each file holds one definition or an array of them. Definitions are tried in thi
 | `outParams` | OUT parameters of a procedure call, by position: `{"2": "ACTIVE"}` |
 | `generatedKeys` | `{"columns": [...], "rows": [...]}` returned by `getGeneratedKeys()` |
 | `error` | `{"message": "...", "sqlState": "23000", "errorCode": 1}`: the driver throws this `SQLException` |
+| `delayMs` | Wait this many milliseconds before answering: a slow database, see [Slow answers](#slow-answers-timeouts-in-bw) |
 | `description` | Free text, ignored |
 
 Values: dates as `yyyy-MM-dd`, timestamps as `yyyy-MM-dd HH:mm:ss[.fff]`, binary as `"base64:..."`.
@@ -129,6 +130,33 @@ ID,NAME,STATUS
 The regex is matched against the normalized statement: single spaces, no spaces around
 `( ) , = < >`. Write `WHERE ID=?` patterns accordingly, or use `\\s*`.
 
+## Slow answers: timeouts in BW
+
+`delayMs` in a definition makes Equinox wait that long before it answers the statement. The driver
+waits for the answer at most the statement's query timeout, which is the **Timeout (sec)** of the
+BW JDBC activity (60 seconds when it is 0). When the timeout is shorter than the delay, the activity fails with
+
+```
+SQLTimeoutException [HYT00]: Query timed out after 5 s: JDBC mock server http://localhost:8181/jdbc did not answer
+```
+
+as with a real database. With a longer timeout, the activity simply takes longer. The sample
+`mocks/jdbc/customer.json` answers customer 99 after 30 seconds:
+
+```json
+  {
+    "description": "customer 99: the database answers after 30 s, so a BW activity timeout below that fails",
+    "sql": "SELECT ID, NAME, BALANCE, CREATED FROM CUSTOMER WHERE ID = ?",
+    "params": [99],
+    "delayMs": 30000,
+    "columns": ["ID", "NAME", "BALANCE", "CREATED"],
+    "rows": [[99, "Slow Customer", 0, "2024-05-01 10:15:00"]]
+  }
+```
+
+`delayMs` works with any definition: with `updateCount` for a slow update, or with `error` for an
+error that comes late. `equinox.out` logs each delay (`JDBC mock customer.json: answering [...] after 30000 ms`).
+
 ## Try it without BW
 
 ```sh
@@ -141,6 +169,12 @@ $D "{call GET_CUSTOMER_STATUS(?, ?)}" 42 OUT                  # OUT 2: ACTIVE
 ```
 
 Parameters are sent as text; `NULL` sends null, `OUT` registers an OUT parameter.
+`-DqueryTimeout=<seconds>` sets the query timeout, as the BW activity's timeout does:
+
+```sh
+java -DqueryTimeout=5 -jar jdbc-mock-driver/dist/jdbc-mock-driver.jar jdbc:mock:http://localhost:8181/jdbc \
+  "SELECT ID, NAME, BALANCE, CREATED FROM CUSTOMER WHERE ID = ?" 99      # SQLTimeoutException HYT00 after 5 s
+```
 
 A statement without a mock fails with `SQLException [HY000]: No JDBC mock for SQL [...] with
 parameters [...]`. Copy the SQL from that message into a new definition. Every statement is also

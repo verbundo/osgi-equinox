@@ -1,6 +1,7 @@
 package local.mocks;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.CopyOption;
 import java.nio.file.FileAlreadyExistsException;
@@ -59,7 +60,9 @@ import org.slf4j.LoggerFactory;
  * SftpUser; for an upload the body is the file content. The route can make the operation fail by
  * setting the header SftpError to NO_SUCH_FILE, PERMISSION_DENIED, FILE_ALREADY_EXISTS or FAILURE
  * (and SftpErrorMessage). Downloads, removals, renames and mkdir fail before anything happens; a
- * failed upload is deleted and the client's close of the file fails.
+ * failed upload is deleted and the client's close of the file fails. The header SftpDelayMs makes
+ * the server wait that long before it answers the operation (for an upload: the client's close of
+ * the file), e.g. longer than BW's SFTP timeout; with SftpError the operation fails after the wait.
  */
 final class SftpMockServer {
 
@@ -290,6 +293,7 @@ final class SftpMockServer {
             LOG.warn("SFTP mock: the sftp-mock route failed for {} {}: {}", operation, virtualPath, ex.getException().toString());
             throw new IOException("SFTP mock route failed: " + ex.getException().getMessage());
         }
+        delay(ex.getMessage().getHeader("SftpDelayMs", String.class), operation, virtualPath);
         String error = ex.getMessage().getHeader("SftpError", String.class);
         if (error == null || error.isBlank()) {
             return;
@@ -301,6 +305,33 @@ final class SftpMockServer {
             case "PERMISSION_DENIED" -> throw new AccessDeniedException(virtualPath, null, message);
             case "FILE_ALREADY_EXISTS" -> throw new FileAlreadyExistsException(virtualPath, null, message);
             default -> throw new IOException(message != null ? message : "Failure (SftpError " + error.trim() + ")");
+        }
+    }
+
+    /**
+     * Waits SftpDelayMs before the operation is answered: a slow server, for BW's SFTP timeout. Only
+     * this session's SFTP requests wait; the SSH connection keeps answering keep-alives.
+     */
+    private static void delay(String delayMs, String operation, String virtualPath) throws IOException {
+        if (delayMs == null || delayMs.isBlank()) {
+            return;
+        }
+        long ms;
+        try {
+            ms = Long.parseLong(delayMs.trim());
+        } catch (NumberFormatException e) {
+            LOG.warn("SFTP mock: ignoring SftpDelayMs '{}' for {} {}: not a number of milliseconds", delayMs, operation, virtualPath);
+            return;
+        }
+        if (ms <= 0) {
+            return;
+        }
+        LOG.info("SFTP mock: {} {} answered after {} ms (SftpDelayMs set by the sftp-mock route)", operation, virtualPath, ms);
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new InterruptedIOException("SFTP mock: delay of " + operation + " " + virtualPath + " interrupted");
         }
     }
 

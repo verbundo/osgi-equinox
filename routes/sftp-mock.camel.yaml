@@ -7,6 +7,8 @@
 # and, for an upload, the file content as body. Each one is recorded in recordings/sftp-mock/.
 # Setting the header SftpError makes the operation fail in BW: NO_SUCH_FILE, PERMISSION_DENIED,
 # FILE_ALREADY_EXISTS or FAILURE, with the text in SftpErrorMessage. A failed upload is deleted.
+# Setting the header SftpDelayMs makes the server answer that many ms later (an upload: when BW closes
+# the file), e.g. longer than BW's SFTP timeout; with SftpError as well, the operation fails after the wait.
 - route:
     id: sftp-mock
     from:
@@ -27,3 +29,10 @@
                   - setHeader:
                       name: SftpErrorMessage
                       constant: "Permission denied"
+              # anything uploaded into /slow is answered after 30 s, as by an overloaded server: longer
+              # than BW's SFTP timeout, the put times out
+              - simple: "${header.SftpOperation} == 'upload' && ${header.SftpPath} startsWith '/slow/'"
+                steps:
+                  - setHeader:
+                      name: SftpDelayMs
+                      constant: 30000

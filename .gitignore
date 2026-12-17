@@ -22,3 +22,6 @@ sftp/in/*
 !sftp/readonly/
 sftp/readonly/*
 !sftp/readonly/.gitkeep
+!sftp/slow/
+sftp/slow/*
+!sftp/slow/.gitkeep

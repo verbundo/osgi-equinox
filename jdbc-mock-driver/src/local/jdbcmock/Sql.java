@@ -15,6 +15,7 @@ import java.util.List;
  * Command line check of JDBC mocks, without BW:
  *   java -jar jdbc-mock-driver.jar jdbc:mock:http://localhost:8181/jdbc "SELECT ... WHERE ID = ?" 42
  * Parameters are passed as strings; NULL sends null; OUT registers an OUT parameter ({call ...} only).
+ * java -DqueryTimeout=5 -jar ... sets the statement's query timeout in seconds, as BW's activity timeout.
  */
 public final class Sql {
 
@@ -30,6 +31,10 @@ public final class Sql {
         boolean call = sql.trim().startsWith("{");
         try (Connection c = DriverManager.getConnection(args[0])) {
             PreparedStatement ps = call ? c.prepareCall(sql) : c.prepareStatement(sql);
+            String timeout = System.getProperty("queryTimeout");
+            if (timeout != null) {
+                ps.setQueryTimeout(Integer.parseInt(timeout.trim()));
+            }
             List<Integer> outs = new ArrayList<Integer>();
             for (int i = 2; i < args.length; i++) {
                 int idx = i - 1;

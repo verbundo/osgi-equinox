@@ -20,11 +20,15 @@ The options `productName` and `productVersion` (what the database metadata repor
 - **THEN** it gets a connection whose metadata reports the product name `Oracle`
 
 ### Requirement: Statements sent to the mock server
-For every execution of a `Statement`, `PreparedStatement` or `CallableStatement`, the driver SHALL POST `{"kind", "sql", "params"}` as JSON to the URL, with `kind` `query`, `update`, `execute` or `call`, and the parameters in index order (null for unset or OUT-only positions). Each entry of a batch SHALL be sent as a separate `update`. The statement's query timeout SHALL be the read timeout (60 seconds when not set).
+For every execution of a `Statement`, `PreparedStatement` or `CallableStatement`, the driver SHALL POST `{"kind", "sql", "params"}` as JSON to the URL, with `kind` `query`, `update`, `execute` or `call`, and the parameters in index order (null for unset or OUT-only positions). Each entry of a batch SHALL be sent as a separate `update`. The statement's query timeout SHALL be the read timeout (60 seconds when not set). When no answer comes within the read timeout, the driver SHALL throw an `SQLTimeoutException` with SQLState `HYT00` that names the timeout and the URL.
 
 #### Scenario: Prepared query
 - **WHEN** BW runs `SELECT NAME FROM CUSTOMER WHERE ID = ?` with parameter 42
 - **THEN** the server receives `{"kind":"query","sql":"SELECT NAME FROM CUSTOMER WHERE ID = ?","params":[42]}`
+
+#### Scenario: Query timeout
+- **WHEN** the statement's query timeout is 5 seconds and the server answers after 30 seconds
+- **THEN** the statement fails after 5 seconds with an `SQLTimeoutException` with SQLState `HYT00`
 
 ### Requirement: Server failures
 If the mock server cannot be reached, does not answer with HTTP 200, or answers with something other than a JSON object, the driver SHALL throw an `SQLException` with SQLState `08001`.
@@ -73,11 +77,15 @@ A definition with `params` SHALL match only when the request has the same number
 - **THEN** parameter 42 gets the first answer and any other value gets the second
 
 ### Requirement: Answer built from a definition
-The answer SHALL be the matching definition without `sql`, `sqlRegex`, `params`, `csv` and `description`. When the definition has `csv`, the named file next to the JSON file SHALL be read as CSV (comma-separated, double-quoted fields with `""` escapes): its first line gives the columns, unless the definition has `columns`, and the other lines give the rows, with empty fields as null.
+The answer SHALL be the matching definition without `sql`, `sqlRegex`, `params`, `csv`, `description` and `delayMs`. A definition with `delayMs` SHALL be answered that many milliseconds late, and the delay SHALL be logged; a value that is not a number SHALL be ignored with a warning. When the definition has `csv`, the named file next to the JSON file SHALL be read as CSV (comma-separated, double-quoted fields with `""` escapes): its first line gives the columns, unless the definition has `columns`, and the other lines give the rows, with empty fields as null.
 
 #### Scenario: Rows from CSV
 - **WHEN** a definition has `"csv": "customers.csv"`
 - **THEN** the answer's columns and rows come from that file
+
+#### Scenario: Slow database
+- **WHEN** the matching definition has `"delayMs": 30000` and the BW activity's timeout is 5 seconds
+- **THEN** the activity fails with a query timeout
 
 ### Requirement: Unmatched statements fail clearly
 When no definition matches, the answer SHALL be an error with SQLState `HY000` and the message "No JDBC mock for SQL [<normalized SQL>] with parameters <params> in <folder>", and a warning SHALL be logged.

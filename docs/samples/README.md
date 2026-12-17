@@ -20,7 +20,7 @@ Samples for mocking the backends of TIBCO BW processes with Camel YAML routes ru
 | [jms-soap.md](jms-soap.md) | SOAP over JMS | not tested yet |
 | [ibm-mq-publish.md](ibm-mq-publish.md) | Publishing a test message to IBM MQ for a BW listener, optionally waiting for its reply | tested (script); Equinox route not tested yet |
 | [ibm-mq-put.md](ibm-mq-put.md) | IBM MQ Put activity (local IBM MQ in `docker/ibm-mq`) | queue checks and failures tested; Equinox routes not tested yet |
-| [sftp.md](sftp.md) | SFTP server for BW SFTP activities: one folder for downloads and uploads, recording, failures chosen by the route | tested with OpenSSH sftp; not yet with BW |
+| [sftp.md](sftp.md) | SFTP server for BW SFTP activities: one folder for downloads and uploads, recording, failures and delays chosen by the route | tested with OpenSSH sftp; not yet with BW |
 
 ## How a mock works
 

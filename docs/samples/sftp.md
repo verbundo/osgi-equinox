@@ -169,6 +169,29 @@ missing, although it exists:
 
 A file that really does not exist fails with `NO_SUCH_FILE` without any route.
 
+### Slow answers: timeouts in BW
+
+The route makes the server answer late by setting `SftpDelayMs` to a number of milliseconds. The
+server waits that long before it answers the operation. For an upload, that is BW's close of the
+file, which is the end of the put. Set it above the timeout of BW's SFTP connection and the put
+times out in BW. The uploaded file stays, as it would on a real overloaded server. Set `SftpError`
+as well and the operation fails after the wait.
+
+The sample route answers every upload into `/slow/` after 30 seconds (the folder `sftp/slow/` is in git):
+
+```yaml
+              - simple: "${header.SftpOperation} == 'upload' && ${header.SftpPath} startsWith '/slow/'"
+                steps:
+                  - setHeader:
+                      name: SftpDelayMs
+                      constant: 30000
+```
+
+The same header delays downloads, removals, renames and mkdir, before they happen. Only that BW
+session waits: other sessions are answered normally, and the SSH connection keeps answering BW's
+keep-alives, as a server that is slow but alive does. `equinox.out` logs each delay
+(`SFTP mock: upload /slow/a.txt answered after 30000 ms`).
+
 ## Try it without BW
 
 With OpenSSH's `sftp` (any user; type any password):
@@ -179,4 +202,5 @@ sftp> ls /in
 sftp> get /in/orders.csv
 sftp> put orders.csv /out.csv
 sftp> put orders.csv /readonly/x.csv      # close remote: Permission denied
+sftp> put orders.csv /slow/x.csv          # finishes after 30 s
 ```

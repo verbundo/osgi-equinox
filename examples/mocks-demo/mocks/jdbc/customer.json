@@ -12,6 +12,14 @@
     "rows": [[42, "John Smith", 1234.56, "2024-05-01 10:15:00"]]
   },
   {
+    "description": "customer 99: the database answers after 30 s, so a BW activity timeout below that fails",
+    "sql": "SELECT ID, NAME, BALANCE, CREATED FROM CUSTOMER WHERE ID = ?",
+    "params": [99],
+    "delayMs": 30000,
+    "columns": ["ID", "NAME", "BALANCE", "CREATED"],
+    "rows": [[99, "Slow Customer", 0, "2024-05-01 10:15:00"]]
+  },
+  {
     "description": "any other customer: no rows",
     "sql": "SELECT ID, NAME, BALANCE, CREATED FROM CUSTOMER WHERE ID = ?",
     "columns": ["ID", "NAME", "BALANCE", "CREATED"],

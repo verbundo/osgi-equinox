@@ -47,3 +47,10 @@ When the route sets the header `SftpError`, the operation SHALL fail with SFTP s
 #### Scenario: Upload refused
 - **WHEN** the route sets `SftpError` to `PERMISSION_DENIED` for uploads into `/readonly/`
 - **THEN** BW's put of `/readonly/x.txt` fails with permission denied and the file does not remain
+
+### Requirement: Delays chosen by the route
+When the route sets the header `SftpDelayMs` to a positive number, the server SHALL wait that many milliseconds before it answers the operation: for an upload, before it answers the client's close of the file; for the other operations, before they happen. Only the SFTP requests of that session SHALL wait. With `SftpError` also set, the operation SHALL fail after the wait. A value that is not a number SHALL be ignored with a warning. Each delay SHALL be logged with the operation and path.
+
+#### Scenario: Upload times out in BW
+- **WHEN** the route sets `SftpDelayMs` to `30000` for uploads into `/slow/` and BW's SFTP timeout is shorter
+- **THEN** BW's put of `/slow/x.txt` times out, and the server logs that the upload was answered after 30000 ms

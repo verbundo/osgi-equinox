@@ -5,9 +5,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
+import java.sql.SQLTimeoutException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,12 +39,14 @@ final class MockServerClient {
 
         String text;
         int status;
+        int readTimeoutMs = queryTimeoutSeconds > 0 ? queryTimeoutSeconds * 1000 : 60000;
+        boolean sent = false;
         try {
             HttpURLConnection c = (HttpURLConnection) url.openConnection();
             c.setRequestMethod("POST");
             c.setDoOutput(true);
             c.setConnectTimeout(connectTimeoutMs);
-            c.setReadTimeout(queryTimeoutSeconds > 0 ? queryTimeoutSeconds * 1000 : 60000);
+            c.setReadTimeout(readTimeoutMs);
             c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
             c.setRequestProperty("Accept", "application/json");
             OutputStream out = c.getOutputStream();
@@ -51,9 +55,18 @@ final class MockServerClient {
             } finally {
                 out.close();
             }
+            sent = true;
             status = c.getResponseCode();
             InputStream in = status >= 400 ? c.getErrorStream() : c.getInputStream();
             text = in == null ? "" : read(in);
+        } catch (SocketTimeoutException e) {
+            if (!sent) {
+                throw new SQLException("Cannot reach JDBC mock server " + url + ": " + e, "08001", e);
+            }
+            // no answer within the query timeout (a mock with delayMs): what a real driver reports
+            throw new SQLTimeoutException("Query timed out after " + readTimeoutMs / 1000 + " s: JDBC mock server "
+                    + url + " did not answer" + (queryTimeoutSeconds > 0 ? "" : " (no query timeout set: 60 s default)"),
+                    "HYT00", e);
         } catch (IOException e) {
             throw new SQLException("Cannot reach JDBC mock server " + url + ": " + e, "08001", e);
         }
