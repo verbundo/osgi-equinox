@@ -2,13 +2,17 @@ package local.mocks;
 
 import java.io.IOException;
 import java.io.InterruptedIOException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.SeekableByteChannel;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.CopyOption;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
+import java.nio.file.OpenOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.FileAttribute;
 import java.security.PublicKey;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -41,7 +45,9 @@ import org.apache.sshd.server.session.ServerSession;
 import org.apache.sshd.sftp.server.FileHandle;
 import org.apache.sshd.sftp.server.Handle;
 import org.apache.sshd.sftp.server.SftpEventListener;
+import org.apache.sshd.sftp.server.SftpFileSystemAccessor;
 import org.apache.sshd.sftp.server.SftpSubsystemFactory;
+import org.apache.sshd.sftp.server.SftpSubsystemProxy;
 import org.osgi.framework.BundleContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -146,7 +152,8 @@ final class SftpMockServer {
                 return keyOk(user, key, session);
             });
             server.setFileSystemFactory(new VirtualFileSystemFactory(root));
-            SftpSubsystemFactory sftp = new SftpSubsystemFactory.Builder().build();
+            SftpSubsystemFactory sftp = new SftpSubsystemFactory.Builder()
+                    .withFileSystemAccessor(new PlainFileAccessor()).build();
             sftp.addSftpEventListener(new Events());
             server.setSubsystemFactories(List.of(sftp));
             server.start();
@@ -344,6 +351,20 @@ final class SftpMockServer {
     private static boolean isUpload(FileHandle h) {
         Set<StandardOpenOption> o = h.getOpenOptions();
         return o.contains(StandardOpenOption.WRITE) || o.contains(StandardOpenOption.APPEND);
+    }
+
+    /**
+     * Opens files directly. MINA SSHD's default needs a SecureDirectoryStream to open a file without
+     * following links, which Windows does not have: an upload whose open request carries the file size
+     * (WinSCP) then fails with "Unsupported operation requested" and leaves an empty file.
+     */
+    private static final class PlainFileAccessor implements SftpFileSystemAccessor {
+
+        @Override
+        public SeekableByteChannel openFile(SftpSubsystemProxy subsystem, FileHandle fileHandle, Path file, String handle,
+                Set<? extends OpenOption> options, FileAttribute<?>... attrs) throws IOException {
+            return FileChannel.open(file, options, attrs);
+        }
     }
 
     private final class Events implements SftpEventListener {

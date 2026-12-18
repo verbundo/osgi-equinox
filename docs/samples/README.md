@@ -16,6 +16,7 @@ Samples for mocking the backends of TIBCO BW processes with Camel YAML routes ru
 | [jdbc-sql-direct.md](jdbc-sql-direct.md) | SQL Direct activity (SQL built at runtime) | tested |
 | [tibco-ems.md](tibco-ems.md) | TIBCO EMS: replying to BW's JMS Request Reply on any number of queues, with replies chosen by XPath; accepting, rejecting or answering what BW sends, or making the send fail; recording what BW sends, sending test messages to BW; creating missing queues, topics, factories, users and other EMS objects at start | tested against EMS 8.3; not yet with BW |
 | [kafka.md](kafka.md) | Kafka: creating missing topics (partitions, replication factor, topic configs) at start on a local broker | tested against Kafka 4.4.0; no Kafka routes yet |
+| [kafka-ssl.md](kafka-ssl.md) | Kafka over SSL: creating JKS keystore and truststore with keytool, adding an SSL listener to a default Kafka installation | tested against Kafka 4.4.0; mutual TLS not tested |
 | [jms.md](jms.md) | JMS request/reply (TIBCO EMS, IBM MQ) | not tested yet |
 | [jms-soap.md](jms-soap.md) | SOAP over JMS | not tested yet |
 | [ibm-mq-publish.md](ibm-mq-publish.md) | Publishing a test message to IBM MQ for a BW listener, optionally waiting for its reply | tested (script); Equinox route not tested yet |

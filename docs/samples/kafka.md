@@ -17,6 +17,8 @@ bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
 bin/kafka-server-stop.sh
 ```
 
+To connect over SSL with JKS keystores, see [kafka-ssl.md](kafka-ssl.md).
+
 ## Kafka topics
 
 `etc/local.kafka.cfg` names the broker and a file of topics (relative to the Equinox folder, or
